@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="출결관리">
+<meta name="theme-color" content="#0F1117">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>학원 출결 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1117; --surface: #1A1D27; --border: #2A2E3F;
+    --accent: #6C63FF; --accent-soft: rgba(108,99,255,0.12); --accent-glow: rgba(108,99,255,0.3);
+    --present: #2DD4A0; --present-bg: rgba(45,212,160,0.12);
+    --absent: #FF6B6B; --absent-bg: rgba(255,107,107,0.12);
+    --late: #FFB86C; --late-bg: rgba(255,184,108,0.12);
+    --excused: #8BE9FD; --excused-bg: rgba(139,233,253,0.12);
+    --paid: #2DD4A0; --paid-bg: rgba(45,212,160,0.12);
+    --unpaid: #FF6B6B; --unpaid-bg: rgba(255,107,107,0.12);
+    --partial: #FFB86C; --partial-bg: rgba(255,184,108,0.12);
+    --homework: #E879F9; --homework-bg: rgba(232,121,249,0.12);
+    --text: #E8E8F0; --text-muted: #8B8DA3; --text-dim: #5A5C72; --white: #FFFFFF;
+    --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; min-height: -webkit-fill-available;
+    overflow-x: hidden; -webkit-font-smoothing: antialiased;
+    padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+  }
+  ::-webkit-scrollbar { display: none; }
+  input, select, button, textarea { font-family: 'Noto Sans KR', -apple-system, sans-serif; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(100%); } to { opacity:1; transform:translateY(0); } }
+  @keyframes popIn { from { opacity:0; transform:scale(0.9); } to { opacity:1; transform:scale(1); } }
+
+  .container { max-width: 600px; margin: 0 auto; padding-bottom: 80px; }
+  .header { padding: 16px 20px 0; background: var(--bg); position: sticky; top: 0; z-index: 100; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .header h1 { font-size: 20px; font-weight: 800; color: var(--white); letter-spacing: -0.5px; }
+  .header h1 .dot { color: var(--accent); }
+  .header-info { font-size: 11px; color: var(--text-dim); }
+  .content { padding: 0 20px 20px; }
+
+  .bottom-tabs {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(15,17,23,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around;
+    padding: 6px 0 calc(6px + var(--safe-bottom)); z-index: 200;
+  }
+  .bottom-tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: none; border: none; color: var(--text-dim);
+    font-size: 10px; font-weight: 500; cursor: pointer;
+    padding: 6px 10px; border-radius: 12px; transition: all 0.2s; min-width: 56px;
+  }
+  .bottom-tab .icon { font-size: 20px; }
+  .bottom-tab.active { color: var(--accent); }
+
+  .date-selector {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border-radius: 16px; padding: 14px 12px;
+    margin-bottom: 14px; border: 1px solid var(--border);
+  }
+  .date-selector .arrow {
+    background: none; border: none; color: var(--text-muted); font-size: 24px;
+    cursor: pointer; padding: 8px 12px; border-radius: 10px;
+    min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  }
+  .date-selector .arrow:active { background: var(--accent-soft); }
+  .date-selector input[type="date"] {
+    background: none; border: none; color: var(--white); font-size: 17px; font-weight: 700;
+    font-family: 'Noto Sans KR', sans-serif; text-align: center; cursor: pointer; outline: none;
+  }
+  .date-selector input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+  .date-info { font-size: 12px; color: var(--text-muted); margin-top: 2px; text-align: center; }
+  .date-info .today { color: var(--accent); margin-left: 6px; font-weight: 600; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .filter-row select {
+    padding: 10px 14px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 14px; cursor: pointer; outline: none;
+    flex: 1; appearance: none; -webkit-appearance: none; min-height: 44px;
+  }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface); border-radius: 14px; padding: 14px 8px; text-align: center; border: 1px solid var(--border); }
+  .stat-card .number { font-size: 24px; font-weight: 800; }
+  .stat-card .label { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  .student-card {
+    background: var(--surface); border-radius: 16px; padding: 16px;
+    border: 1px solid var(--border); margin-bottom: 8px;
+    animation: fadeIn 0.3s ease backwards; transition: border-color 0.3s;
+  }
+  .student-card .top-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .student-name { font-size: 16px; font-weight: 600; color: var(--white); }
+  .class-badge { font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; font-weight: 500; }
+  .student-phone { font-size: 12px; color: var(--text-dim); }
+
+  .status-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .status-btn {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 10px 4px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease; min-height: 44px;
+  }
+  .status-btn:active { transform: scale(0.95); }
+  .status-btn.inactive { background: transparent; opacity: 0.45; }
+  .status-btn.present { border: 1.5px solid var(--present); color: var(--present); background: var(--present-bg); }
+  .status-btn.present.inactive { border-color: var(--border); color: var(--text-dim); background: transparent; }
+  .status-btn.absent { border: 1.5px solid var(--absent); color: var(--absent); background: var(--absent-bg); }
+  .status-btn.absent.inactive { border-color: var(--border); color: var(--text-dim); background: transparent; }
+  .status-btn.late { border: 1.5px solid var(--late); color: var(--late); background: var(--late-bg); }
+  .status-btn.late.inactive { border-color: var(--border); color: var(--text-dim); background: transparent; }
+  .status-btn.excused { border: 1.5px solid var(--excused); color: var(--excused); background: var(--excused-bg); }
+  .status-btn.excused.inactive { border-color: var(--border); color: var(--text-dim); background: transparent; }
+
+  /* Notify Button */
+  .notify-row {
+    display: flex; gap: 6px; margin-top: 10px;
+    animation: popIn 0.25s ease;
+  }
+  .notify-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; min-height: 42px; transition: all 0.15s;
+    border: 1px solid rgba(108,99,255,0.3);
+    background: rgba(108,99,255,0.08);
+    color: var(--accent);
+  }
+  .notify-btn:active { transform: scale(0.97); background: rgba(108,99,255,0.18); }
+  .notify-btn.kakao {
+    border: 1px solid rgba(254,229,0,0.3);
+    background: rgba(254,229,0,0.08);
+    color: #FEE500;
+  }
+  .notify-btn.kakao:active { background: rgba(254,229,0,0.18); }
+
+  .notify-sent {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 8px; font-size: 12px; color: var(--present); margin-top: 8px;
+    background: var(--present-bg); border-radius: 8px;
+    animation: popIn 0.25s ease;
+  }
+
+  .btn {
+    border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    font-size: 14px; padding: 12px 20px; min-height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: var(--white); border: none; box-shadow: 0 4px 20px var(--accent-glow); }
+  .btn-secondary { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+  .btn-sm { padding: 8px 16px; font-size: 13px; min-height: 38px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+  .empty-state .icon { font-size: 44px; margin-bottom: 12px; }
+  .empty-state .title { font-size: 16px; margin-bottom: 6px; }
+  .empty-state .desc { font-size: 13px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; padding: 24px 20px calc(24px + var(--safe-bottom));
+    width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto;
+    animation: slideUp 0.3s ease;
+  }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-header h3 { font-size: 18px; font-weight: 700; color: var(--text); }
+  .modal-close {
+    background: none; border: none; color: var(--text-muted); font-size: 22px;
+    cursor: pointer; padding: 8px; min-width: 44px; min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-weight: 500; }
+  .form-input {
+    width: 100%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 16px; outline: none;
+    box-sizing: border-box; transition: border-color 0.2s; min-height: 48px; -webkit-appearance: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-actions { display: flex; gap: 8px; margin-top: 20px; }
+  .form-actions .btn { flex: 1; }
+  textarea.form-input { min-height: 80px; resize: vertical; line-height: 1.5; }
+
+  .day-selector { display: flex; gap: 6px; }
+  .day-btn {
+    flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    background: transparent; color: var(--text-muted); font-weight: 400;
+    cursor: pointer; font-size: 14px; transition: all 0.2s;
+  }
+  .day-btn:active { transform: scale(0.95); }
+  .day-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; border-color: var(--accent); }
+
+  .class-chip {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .class-chip .name { font-size: 15px; font-weight: 600; color: var(--white); }
+  .class-chip .info { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .class-chip .delete {
+    background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px;
+    padding: 8px; min-width: 40px; min-height: 40px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .student-manage-card {
+    background: var(--surface); border-radius: 16px; padding: 16px;
+    border: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 8px;
+  }
+  .student-manage-card .actions { display: flex; gap: 4px; }
+  .student-manage-card .actions button {
+    background: none; border: none; color: var(--text-muted); cursor: pointer;
+    font-size: 18px; padding: 8px; min-width: 40px; min-height: 40px;
+    display: flex; align-items: center; justify-content: center; border-radius: 10px;
+  }
+  .student-manage-card .actions button:active { background: var(--accent-soft); }
+
+  .student-stats-line { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .section-label { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+
+  .stats-panel {
+    background: var(--surface); border-radius: 18px; padding: 20px;
+    border: 1px solid var(--border); margin-bottom: 14px;
+  }
+  .stats-panel h2 { font-size: 16px; font-weight: 700; color: var(--white); margin-bottom: 16px; }
+  .overall-rate { font-size: 44px; font-weight: 800; }
+
+  .progress-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .progress-bar .fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+
+  .heat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .heat-table th { text-align: center; padding: 8px 4px; color: var(--text-muted); font-weight: 400; min-width: 36px; }
+  .heat-table th.today { color: var(--accent); font-weight: 700; }
+  .heat-table th.name-col, .heat-table td.name-col {
+    text-align: left; padding: 6px 8px; color: var(--text); font-weight: 500;
+    white-space: nowrap; position: sticky; left: 0; background: var(--surface);
+  }
+  .heat-table td { text-align: center; padding: 5px 2px; }
+  .heat-icon { display: inline-block; width: 28px; height: 28px; line-height: 28px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+
+  .search-input {
+    width: 100%; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 16px; outline: none;
+    box-sizing: border-box; margin-bottom: 16px; min-height: 48px; -webkit-appearance: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .payment-card {
+    background: var(--surface); border-radius: 16px; padding: 16px;
+    border: 1px solid var(--border); margin-bottom: 8px;
+    animation: fadeIn 0.3s ease backwards; cursor: pointer; transition: all 0.2s;
+  }
+  .payment-card:active { transform: scale(0.98); }
+  .payment-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 8px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .payment-badge.paid { color: var(--paid); background: var(--paid-bg); border: 1px solid rgba(45,212,160,0.25); }
+  .payment-badge.unpaid { color: var(--unpaid); background: var(--unpaid-bg); border: 1px solid rgba(255,107,107,0.25); }
+  .payment-badge.partial { color: var(--partial); background: var(--partial-bg); border: 1px solid rgba(255,184,108,0.25); }
+
+  .payment-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .payment-history-item {
+    background: var(--bg); border-radius: 12px; padding: 12px 14px;
+    border: 1px solid var(--border); margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .month-selector {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border-radius: 16px; padding: 14px 12px;
+    margin-bottom: 14px; border: 1px solid var(--border);
+  }
+  .month-selector .arrow {
+    background: none; border: none; color: var(--text-muted); font-size: 24px;
+    cursor: pointer; padding: 8px 12px; border-radius: 10px;
+    min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  }
+  .month-selector .arrow:active { background: var(--accent-soft); }
+  .month-selector .month-text { font-size: 17px; font-weight: 700; color: var(--white); }
+  .amount-display { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+
+  .hw-card{background:var(--surface);border-radius:16px;padding:16px;border:1px solid var(--border);margin-bottom:8px;animation:fadeIn 0.3s ease backwards}
+  .hw-status{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:8px}
+  .hw-status.done{color:var(--present);background:var(--present-bg);border:1px solid rgba(45,212,160,0.25)}
+  .hw-status.notdone{color:var(--homework);background:var(--homework-bg);border:1px solid rgba(232,121,249,0.25)}
+  .hw-actions{display:flex;gap:6px;margin-top:10px}
+  .hw-btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:4px;
+    padding:9px 8px;border-radius:10px;border:1px solid var(--border);
+    background:transparent;color:var(--text-dim);font-size:12px;font-weight:600;
+    cursor:pointer;min-height:40px;transition:all 0.15s ease;
+  }
+  .hw-btn:active{transform:scale(0.97)}
+  .hw-btn.active.done{color:var(--present);background:var(--present-bg);border-color:rgba(45,212,160,0.35)}
+  .hw-btn.active.notdone{color:var(--homework);background:var(--homework-bg);border-color:rgba(232,121,249,0.35)}
+  .notify-btn.pay-notify{border-color:rgba(45,212,160,0.3);background:rgba(45,212,160,0.08);color:var(--paid)}
+  .notify-btn.pay-notify:active{background:rgba(45,212,160,0.18)}
+  .notify-btn.hw-notify{border-color:rgba(232,121,249,0.3);background:rgba(232,121,249,0.08);color:var(--homework)}
+  .notify-btn.hw-notify:active{background:rgba(232,121,249,0.18)}
+
+  /* Settings */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 14px; color: var(--text); font-weight: 500; }
+  .setting-desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .toggle {
+    width: 50px; height: 28px; border-radius: 14px; border: none;
+    background: var(--border); cursor: pointer; position: relative; transition: background 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: ''; position: absolute; width: 22px; height: 22px;
+    border-radius: 11px; background: var(--white); top: 3px; left: 3px;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(22px); }
+
+  /* Bulk notify */
+  .bulk-notify-bar {
+    background: rgba(108,99,255,0.08); border: 1px solid rgba(108,99,255,0.2);
+    border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    animation: fadeIn 0.3s ease;
+  }
+  .bulk-notify-bar .info { font-size: 13px; color: var(--accent); font-weight: 500; }
+  .bulk-notify-bar .info span { font-size: 11px; color: var(--text-dim); display: block; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <div class="header">
+    <div class="header-top">
+      <h1><span class="dot">●</span> 출결 관리</h1>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="header-info" id="headerInfo"></span>
+        <button onclick="switchView('settings')" style="background:none;border:none;font-size:20px;cursor:pointer;padding:4px;color:var(--text-muted)">⚙</button>
+      </div>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<div class="bottom-tabs">
+  <button class="bottom-tab active" data-view="attendance" onclick="switchView('attendance')">
+    <span class="icon">📋</span><span>출석</span>
+  </button>
+  <button class="bottom-tab" data-view="students" onclick="switchView('students')">
+    <span class="icon">👥</span><span>학생</span>
+  </button>
+  <button class="bottom-tab" data-view="payment" onclick="switchView('payment')">
+    <span class="icon">💰</span><span>수납</span>
+  </button>
+  <button class="bottom-tab" data-view="stats" onclick="switchView('stats')">
+    <span class="icon">📊</span><span>통계</span>
+  </button>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+<div class="modal-overlay hidden" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h3>학생 추가</h3><button class="modal-close" onclick="closeModal('addStudentModal')">✕</button></div>
+    <div class="form-group"><label>이름 *</label><input class="form-input" id="newStuName" placeholder="홍길동" autocomplete="off"></div>
+    <div class="form-group"><label>연락처</label><input class="form-input" id="newStuPhone" placeholder="010-0000-0000" type="tel"></div>
+    <div class="form-group"><label>보호자 연락처</label><input class="form-input" id="newStuParent" placeholder="010-0000-0000" type="tel"></div>
+    <div class="form-group"><label>보호자 이름</label><input class="form-input" id="newStuParentName" placeholder="홍부모" autocomplete="off"></div>
+    <div class="form-group"><label>반</label><select class="form-input" id="newStuClass"></select></div>
+    <div class="form-group"><label>월 수강료 (원)</label><input class="form-input" id="newStuFee" placeholder="300000" type="number" inputmode="numeric"></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('addStudentModal')">취소</button>
+      <button class="btn btn-primary" onclick="addStudent()">추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="editStudentModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h3>학생 정보 수정</h3><button class="modal-close" onclick="closeModal('editStudentModal')">✕</button></div>
+    <input type="hidden" id="editStuId">
+    <div class="form-group"><label>이름</label><input class="form-input" id="editStuName" autocomplete="off"></div>
+    <div class="form-group"><label>연락처</label><input class="form-input" id="editStuPhone" type="tel"></div>
+    <div class="form-group"><label>보호자 연락처</label><input class="form-input" id="editStuParent" type="tel"></div>
+    <div class="form-group"><label>보호자 이름</label><input class="form-input" id="editStuParentName" autocomplete="off"></div>
+    <div class="form-group"><label>반</label><select class="form-input" id="editStuClass"></select></div>
+    <div class="form-group"><label>월 수강료 (원)</label><input class="form-input" id="editStuFee" type="number" inputmode="numeric"></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('editStudentModal')">취소</button>
+      <button class="btn btn-primary" onclick="updateStudent()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="addClassModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h3>반 추가</h3><button class="modal-close" onclick="closeModal('addClassModal')">✕</button></div>
+    <div class="form-group"><label>반 이름 *</label><input class="form-input" id="newClsName" placeholder="중등 수학 A반" autocomplete="off"></div>
+    <div class="form-group"><label>수업 시간</label><input class="form-input" id="newClsTime" placeholder="오후 4:00 ~ 5:30"></div>
+    <div class="form-group"><label>수업 요일</label><div class="day-selector" id="daySelector"></div></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('addClassModal')">취소</button>
+      <button class="btn btn-primary" onclick="addClass()">추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="addPaymentModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h3>수납 등록</h3><button class="modal-close" onclick="closeModal('addPaymentModal')">✕</button></div>
+    <input type="hidden" id="payStuId">
+    <div id="payStuInfo" style="margin-bottom:16px"></div>
+    <div class="form-group"><label>납부 금액 (원) *</label><input class="form-input" id="payAmt" type="number" inputmode="numeric" placeholder="300000"></div>
+    <div class="form-group"><label>납부 대상 월</label><input class="form-input" id="payMonth" type="month"></div>
+    <div class="form-group"><label>납부일</label><input class="form-input" id="payDate" type="date"></div>
+    <div class="form-group"><label>납부 방법</label>
+      <select class="form-input" id="payMethod">
+        <option value="cash">현금</option><option value="transfer">계좌이체</option>
+        <option value="card">카드</option><option value="auto">자동이체</option><option value="other">기타</option>
+      </select>
+    </div>
+    <div class="form-group"><label>메모</label><textarea class="form-input" id="payMemo" placeholder="메모 (선택사항)"></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('addPaymentModal')">취소</button>
+      <button class="btn btn-primary" onclick="addPayment()">등록</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="payDetailModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h3 id="payDetailTitle">수납 내역</h3><button class="modal-close" onclick="closeModal('payDetailModal')">✕</button></div>
+    <div id="payDetailContent"></div>
+  </div>
+</div>
+
+<!-- Notification Settings Modal -->
+<div class="modal-overlay hidden" id="notifySettingsModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h3>알림 메시지 설정</h3><button class="modal-close" onclick="closeModal('notifySettingsModal')">✕</button></div>
+    <div class="form-group">
+      <label>학원 이름</label>
+      <input class="form-input" id="setAcademyName" placeholder="OO학원">
+    </div>
+    <div class="form-group">
+      <label>출석 메시지 템플릿</label>
+      <textarea class="form-input" id="setMsgPresent" style="min-height:70px"></textarea>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:4px">{학원명} {학생명} {날짜} {요일} {상태} 사용 가능</div>
+    </div>
+    <div class="form-group">
+      <label>결석 메시지 템플릿</label>
+      <textarea class="form-input" id="setMsgAbsent" style="min-height:70px"></textarea>
+    </div>
+    <div class="form-group">
+      <label>지각 메시지 템플릿</label>
+      <textarea class="form-input" id="setMsgLate" style="min-height:70px"></textarea>
+    </div>
+    <div class="form-group">
+      <label>수납 안내 메시지</label>
+      <textarea class="form-input" id="setMsgPayment" style="min-height:70px"></textarea>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:4px">{학원명} {학생명} {월} {납부액} 사용 가능</div>
+    </div>
+    <div class="form-group">
+      <label>과제 미완료 메시지</label>
+      <textarea class="form-input" id="setMsgHomework" style="min-height:70px"></textarea>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:4px">{학원명} {학생명} {날짜} {요일} 사용 가능</div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('notifySettingsModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveNotifySettings()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Data ───
+// 안전한 localStorage 로딩 함수
+function safeLoadStorage(key, defaultValue) {
+  try {
+    const item = localStorage.getItem(key);
+    if (!item) return typeof defaultValue === 'string' ? JSON.parse(defaultValue) : defaultValue;
+    return JSON.parse(item);
+  } catch (e) {
+    console.error(`Error loading ${key}:`, e);
+    // 데이터 손상 시 기본값 반환
+    return typeof defaultValue === 'string' ? JSON.parse(defaultValue) : defaultValue;
+  }
+}
+
+let students = safeLoadStorage('acad-students', '[]');
+let classes = safeLoadStorage('acad-classes', '[]');
+let attendance = safeLoadStorage('acad-attendance', '{}');
+let payments = safeLoadStorage('acad-payments', '[]');
+let homeworks = safeLoadStorage('acad-homeworks', '[]');
+let hwStatus = safeLoadStorage('acad-hwstatus', '{}');
+let settings = safeLoadStorage('acad-settings', JSON.stringify({
+  academyName: '',
+  autoNotify: false,
+  notifyMethod: 'sms',
+  msgPresent: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 출석하였습니다.',
+  msgAbsent: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 결석하였습니다. 확인 부탁드립니다.',
+  msgLate: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 지각하였습니다.',
+  msgExcused: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 사유결석 처리되었습니다.',
+  msgPayment: '[{학원명}] {학생명} 학생 {월} 수강료 안내입니다. 총 수강료 {수강료}원, 현재 납부액 {납부액}원, 잔액 {잔액}원입니다.',
+  msgHomework: '[{학원명}] {학생명} 학생이 오늘 과제를 하지 않았습니다. 가정에서 확인 부탁드립니다.'
+}));
+
+let currentView = 'attendance';
+let selectedDate = fmtDate(new Date());
+let selectedClass = 'all';
+let searchQuery = '';
+let newClassDays = [];
+let paymentMonth = fmtMonth(new Date());
+let paymentClassFilter = 'all';
+let notifiedToday = safeLoadStorage('acad-notified', '{}');
+
+const STATUS = {
+  present:{label:'출석',icon:'✓'},
+  absent:{label:'결석',icon:'✕'},
+  late:{label:'지각',icon:'◔'},
+  excused:{label:'사유',icon:'◈'}
+};
+const PAY_METHODS = {cash:'현금',transfer:'계좌이체',card:'카드',auto:'자동이체',other:'기타'};
+
+// ─── Helpers ───
+function fmtDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function fmtMonth(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}
+function parseDateString(ds){const [y,m,d]=String(ds).split('-').map(Number);return new Date(y,m-1,d);}
+function getToday(){return fmtDate(new Date());}
+function getKDay(ds){return ['일','월','화','수','목','금','토'][parseDateString(ds).getDay()];}
+function fmtWon(n){return Number(n).toLocaleString('ko-KR');}
+function fmtMonthLabel(m){const [y,mo]=m.split('-');return `${y}년 ${parseInt(mo)}월`;}
+function fmtDateLabel(ds){const [y,m,d]=ds.split('-');return `${parseInt(m)}월 ${parseInt(d)}일`;}
+function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));}
+function hwKey(sid,date){return `${date||selectedDate}_${sid}`;}
+function getHwStatus(sid,date){return hwStatus[hwKey(sid,date)]||null;}
+
+function save(){
+  try {
+    localStorage.setItem('acad-students',JSON.stringify(students));
+    localStorage.setItem('acad-classes',JSON.stringify(classes));
+    localStorage.setItem('acad-attendance',JSON.stringify(attendance));
+    localStorage.setItem('acad-payments',JSON.stringify(payments));
+    localStorage.setItem('acad-homeworks',JSON.stringify(homeworks));
+    localStorage.setItem('acad-hwstatus',JSON.stringify(hwStatus));
+    localStorage.setItem('acad-settings',JSON.stringify(settings));
+    localStorage.setItem('acad-notified',JSON.stringify(notifiedToday));
+  } catch (e) {
+    if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+      // localStorage 용량 초과 - 오래된 출석 데이터 정리
+      console.warn('저장소 용량 부족. 1개월 이상 된 데이터를 정리합니다.');
+      cleanOldAttendance();
+      try {
+        localStorage.setItem('acad-attendance',JSON.stringify(attendance));
+      } catch (e2) {
+        alert('저장 실패: 저장소가 가득 찼습니다. 설정에서 데이터를 초기화해주세요.');
+      }
+    } else {
+      console.error('저장 중 오류 발생:', e);
+      alert('데이터 저장 중 오류가 발생했습니다.');
+    }
+  }
+}
+
+// 오래된 출석 데이터 제거 (60일 이상)
+function cleanOldAttendance() {
+  const now = new Date();
+  const cutoffDate = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+  const cutoffStr = fmtDate(cutoffDate);
+  
+  const newAttendance = {};
+  for (const key in attendance) {
+    const dateStr = key.split('_')[0];
+    if (dateStr >= cutoffStr) {
+      newAttendance[key] = attendance[key];
+    }
+  }
+  attendance = newAttendance;
+  const newHwStatus = {};
+  for (const key in hwStatus) {
+    const dateStr = key.split('_')[0];
+    if (dateStr >= cutoffStr) {
+      newHwStatus[key] = hwStatus[key];
+    }
+  }
+  hwStatus = newHwStatus;
+}
+
+function getFiltered(){
+  return students.filter(s=>{
+    const mc=selectedClass==='all'||s.classId===selectedClass;
+    const ms=!searchQuery||s.name.includes(searchQuery)||(s.phone&&s.phone.includes(searchQuery));
+    return mc&&ms;
+  });
+}
+function getAtt(sid,date){return attendance[`${date||selectedDate}_${sid}`]||null;}
+function getStats(sid,days=30){
+  let p=0,a=0,l=0,e=0,t=0;const now=new Date();
+  for(let i=0;i<days;i++){const d=new Date(now);d.setDate(d.getDate()-i);const st=attendance[`${fmtDate(d)}_${sid}`];if(st){t++;if(st==='present')p++;if(st==='absent')a++;if(st==='late')l++;if(st==='excused')e++;}}
+  return {present:p,absent:a,late:l,excused:e,total:t,rate:t>0?Math.round(p/t*100):0};
+}
+function getCls(cid){const c=classes.find(c=>c.id===cid);return c?c.name:'';}
+function getStudentPayments(sid,month){return payments.filter(p=>p.studentId===sid&&p.month===month);}
+function getStudentTotalPaid(sid,month){return getStudentPayments(sid,month).reduce((sum,p)=>sum+Number(p.amount),0);}
+function getPaymentStatus(sid,month){const s=students.find(st=>st.id===sid);const fee=s?.monthlyFee||0;if(!fee)return 'none';const paid=getStudentTotalPaid(sid,month);if(paid>=fee)return 'paid';if(paid>0)return 'partial';return 'unpaid';}
+function changePayMonth(o){const [y,m]=paymentMonth.split('-').map(Number);const d=new Date(y,m-1+o,1);paymentMonth=fmtMonth(d);render();}
+
+// ─── Notification ───
+function buildMessage(sid, status) {
+  const s = students.find(st=>st.id===sid);
+  if(!s) return '';
+  const templates = {present:settings.msgPresent,absent:settings.msgAbsent,late:settings.msgLate,excused:settings.msgExcused};
+  let msg = templates[status] || templates.present;
+  msg = msg.replace(/{학원명}/g, settings.academyName || 'OO학원');
+  msg = msg.replace(/{학생명}/g, s.name);
+  msg = msg.replace(/{날짜}/g, fmtDateLabel(selectedDate));
+  msg = msg.replace(/{요일}/g, getKDay(selectedDate));
+  msg = msg.replace(/{상태}/g, STATUS[status]?.label || '');
+  return msg;
+}
+
+function buildPayMsg(sid) {
+  const s = students.find(st=>st.id===sid);if(!s) return '';
+  const fee=s.monthlyFee||0;const paid=getStudentTotalPaid(sid,fmtMonth(new Date()));
+  let msg = settings.msgPayment || '';
+  msg = msg.replace(/{학원명}/g, settings.academyName || 'OO학원');
+  msg = msg.replace(/{학생명}/g, s.name);
+  msg = msg.replace(/{월}/g, fmtMonthLabel(fmtMonth(new Date())));
+  msg = msg.replace(/{수강료}/g, fmtWon(fee));
+  msg = msg.replace(/{납부액}/g, fmtWon(paid));
+  msg = msg.replace(/{잔액}/g, fmtWon(fee-paid));
+  return msg;
+}
+
+function buildHwMsg(sid) {
+  const s = students.find(st=>st.id===sid);if(!s) return '';
+  let msg = settings.msgHomework || '';
+  msg = msg.replace(/{학원명}/g, settings.academyName || 'OO학원');
+  msg = msg.replace(/{학생명}/g, s.name);
+  msg = msg.replace(/{날짜}/g, fmtDateLabel(selectedDate));
+  msg = msg.replace(/{요일}/g, getKDay(selectedDate));
+  return msg;
+}
+
+function sendSMSUrl(phone, msg) {
+  const p = phone.replace(/-/g,'');
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  return isIOS ? `sms:${p}&body=${encodeURIComponent(msg)}` : `sms:${p}?body=${encodeURIComponent(msg)}`;
+}
+
+function sendSMS(sid, status) {
+  const s = students.find(st=>st.id===sid);
+  if(!s || !s.parentPhone) { alert('보호자 연락처가 등록되지 않았습니다.'); return; }
+  const msg = buildMessage(sid, status);
+  notifiedToday[`${selectedDate}_${sid}`] = true;
+  save(); // SMS 앱으로 이동하기 전에 상태 저장
+  // 약간의 딜레이 후 네비게이트 (저장 완료 대기)
+  setTimeout(() => {
+    window.location.href = sendSMSUrl(s.parentPhone, msg);
+  }, 50);
+}
+
+function sendPaySMS(sid) {
+  const s = students.find(st=>st.id===sid);
+  if(!s || !s.parentPhone) { alert('보호자 연락처가 없습니다.'); return; }
+  const msg = buildPayMsg(sid);
+  notifiedToday[`pay_${fmtMonth(new Date())}_${sid}`] = true;
+  save();
+  setTimeout(() => {
+    window.location.href = sendSMSUrl(s.parentPhone, msg);
+  }, 50);
+}
+
+function sendHwSMS(sid) {
+  const s = students.find(st=>st.id===sid);
+  if(!s || !s.parentPhone) { alert('보호자 연락처가 없습니다.'); return; }
+  if(getHwStatus(sid)!=='notdone') { alert('과제 미완료로 체크된 학생만 알림을 보낼 수 있습니다.'); return; }
+  const msg = buildHwMsg(sid);
+  notifiedToday[`hw_${selectedDate}_${sid}`] = true;
+  save();
+  setTimeout(() => {
+    window.location.href = sendSMSUrl(s.parentPhone, msg);
+  }, 50);
+}
+
+function sendKakao(sid, status) {
+  const s = students.find(st=>st.id===sid);
+  if(!s) return;
+  const msg = buildMessage(sid, status);
+  // Try KakaoTalk share URL scheme
+  const url = `kakaotalk://msg/text/${encodeURIComponent(msg)}`;
+  window.location.href = url;
+  notifiedToday[`${selectedDate}_${sid}`] = true;
+  save();
+  setTimeout(render, 500);
+}
+
+function bulkNotify() {
+  const filtered = getFiltered();
+  const toNotify = filtered.filter(s => {
+    const status = getAtt(s.id);
+    return status && s.parentPhone && !notifiedToday[`${selectedDate}_${s.id}`];
+  });
+  if(!toNotify.length) { alert('알림을 보낼 학생이 없습니다.'); return; }
+  const remaining = toNotify.length - 1;
+  const first = toNotify[0];
+  const msg = buildMessage(first.id, getAtt(first.id));
+  notifiedToday[`${selectedDate}_${first.id}`] = true;
+  save();
+  if(remaining > 0) {
+    alert(`문자 앱에 첫 번째 보호자 알림을 채워 넣습니다. 전송 후 다시 누르면 남은 ${remaining}명도 1건씩 이어서 보낼 수 있습니다.`);
+  }
+  setTimeout(() => {
+    window.location.href = sendSMSUrl(first.parentPhone, msg);
+  }, 50);
+}
+
+// ─── Render ───
+function updateHeader(){document.getElementById('headerInfo').textContent=`학생 ${students.length}명 · 반 ${classes.length}개`;}
+
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll('.bottom-tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+  render();
+}
+
+function render(){
+  updateHeader();
+  const el=document.getElementById('content');
+  if(currentView==='attendance') renderAttendance(el);
+  else if(currentView==='students') renderStudents(el);
+  else if(currentView==='payment') renderPayment(el);
+  else if(currentView==='settings') renderSettings(el);
+  else renderStatsView(el);
+}
+
+function renderAttendance(el){
+  const filtered=getFiltered();
+  let pc=0,ac=0,lc=0,uc=0;
+  filtered.forEach(s=>{const st=getAtt(s.id);if(st==='present')pc++;else if(st==='absent')ac++;else if(st==='late')lc++;else uc++;});
+  const isToday=selectedDate===getToday();
+  let opts='<option value="all">전체 반</option>';
+  classes.forEach(c=>{opts+=`<option value="${c.id}" ${selectedClass===c.id?'selected':''}>${esc(c.name)}</option>`;});
+
+  // Count students that can be notified
+  const canNotify = filtered.filter(s=>getAtt(s.id)&&s.parentPhone&&!notifiedToday[`${selectedDate}_${s.id}`]).length;
+
+  let bulkBar = '';
+  if(canNotify > 0) {
+    bulkBar = `<div class="bulk-notify-bar">
+      <div class="info">📩 ${canNotify}명의 보호자에게 알림 전송 가능<span>iPhone 문자 앱 특성상 1건씩 열어 보내는 방식입니다</span></div>
+      <button class="btn btn-primary btn-sm" onclick="bulkNotify()" style="white-space:nowrap">다음 1명</button>
+    </div>`;
+  }
+
+  let cards='';
+  if(!filtered.length){
+    cards=`<div class="empty-state"><div class="icon">📚</div><div class="title">등록된 학생이 없습니다</div><div class="desc">학생관리 탭에서 학생을 추가해주세요</div></div>`;
+  } else {
+    filtered.forEach((s,i)=>{
+      const status=getAtt(s.id);const cls=getCls(s.classId);const hwState=getHwStatus(s.id);
+      const safeName=esc(s.name);const safeCls=esc(cls);const safePhone=esc(s.phone||'');
+      const bc=status?`rgba(${status==='present'?'45,212,160':status==='absent'?'255,107,107':status==='late'?'255,184,108':'139,233,253'},0.25)`:'var(--border)';
+      let btns='';
+      Object.keys(STATUS).forEach(k=>{btns+=`<button class="status-btn ${k} ${status===k?'':'inactive'}" onclick="markAtt('${s.id}','${k}')">${STATUS[k].icon} ${STATUS[k].label}</button>`;});
+      let hwRow = '';
+      if(status) {
+        hwRow = `<div class="hw-actions">
+          <button class="hw-btn ${hwState==='done'?'active done':''}" onclick="setHomeworkStatus('${s.id}','done')">✓ 과제 완료</button>
+          <button class="hw-btn ${hwState==='notdone'?'active notdone':''}" onclick="setHomeworkStatus('${s.id}','notdone')">📝 미완료</button>
+        </div>`;
+      }
+
+      // Notify row
+      let notifyRow = '';
+      const wasNotified = notifiedToday[`${selectedDate}_${s.id}`];
+      const payStatus = getPaymentStatus(s.id, fmtMonth(new Date()));
+      const payNotified = notifiedToday[`pay_${fmtMonth(new Date())}_${s.id}`];
+      const hwNotified = notifiedToday[`hw_${selectedDate}_${s.id}`];
+      const canNotifyHomework = hwState==='notdone';
+
+      if(status && s.parentPhone) {
+        if(wasNotified) {
+          notifyRow = `<div class="notify-row" style="flex-wrap:wrap">
+            <div class="notify-sent" style="flex:1;min-width:calc(50% - 3px)">✓ 출결 알림 발송됨</div>
+            ${(payStatus==='unpaid'||payStatus==='partial')?(!payNotified?`<button class="notify-btn pay-notify" style="min-width:calc(50% - 3px)" onclick="event.stopPropagation();sendPaySMS('${s.id}')">💰 수납안내</button>`:`<div class="notify-sent" style="flex:1;min-width:calc(50% - 3px);color:var(--paid)">✓ 수납안내 발송</div>`):''}
+            ${canNotifyHomework?(!hwNotified?`<button class="notify-btn hw-notify" style="min-width:calc(50% - 3px)" onclick="event.stopPropagation();sendHwSMS('${s.id}')">📝 과제 미완료</button>`:`<div class="notify-sent" style="flex:1;min-width:calc(50% - 3px);color:var(--homework)">✓ 과제알림 발송</div>`):''}
+          </div>`;
+        } else {
+          notifyRow = `<div class="notify-row" style="flex-wrap:wrap">
+            <button class="notify-btn" style="min-width:calc(50% - 3px)" onclick="event.stopPropagation();sendSMS('${s.id}','${status}')">📩 출결 알림</button>
+            ${(payStatus==='unpaid'||payStatus==='partial')?`<button class="notify-btn pay-notify" style="min-width:calc(50% - 3px)" onclick="event.stopPropagation();sendPaySMS('${s.id}')">💰 수납안내</button>`:''}
+            ${canNotifyHomework?`<button class="notify-btn hw-notify" style="min-width:calc(50% - 3px)" onclick="event.stopPropagation();sendHwSMS('${s.id}')">📝 과제 미완료</button>`:''}
+          </div>`;
+        }
+      } else if(status && !s.parentPhone) {
+        notifyRow = `<div style="margin-top:8px;font-size:11px;color:var(--text-dim)">💡 보호자 연락처를 등록하면 알림을 보낼 수 있어요</div>`;
+      }
+
+      cards+=`<div class="student-card" style="border-color:${bc};animation-delay:${i*25}ms">
+        <div class="top-row">
+          <span class="student-name">${safeName}</span>
+          ${cls?`<span class="class-badge">${safeCls}</span>`:''}
+          ${s.phone?`<span class="student-phone" style="margin-left:auto">${safePhone}</span>`:''}
+        </div>
+        <div class="status-buttons">${btns}</div>
+        ${hwRow}
+        ${notifyRow}
+      </div>`;
+    });
+  }
+
+  el.innerHTML=`<div style="animation:fadeIn 0.3s ease">
+    <div class="date-selector">
+      <button class="arrow" onclick="changeDate(-1)">‹</button>
+      <div><input type="date" value="${selectedDate}" onchange="selectedDate=this.value;render()">
+      <div class="date-info">${getKDay(selectedDate)}요일${isToday?'<span class="today">오늘</span>':''}</div></div>
+      <button class="arrow" onclick="changeDate(1)">›</button>
+    </div>
+    <div class="filter-row">
+      <select onchange="selectedClass=this.value;render()">${opts}</select>
+      <button class="btn btn-secondary btn-sm" onclick="markAllPresent()">전체 출석</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="number" style="color:var(--present)">${pc}</div><div class="label">출석</div></div>
+      <div class="stat-card"><div class="number" style="color:var(--absent)">${ac}</div><div class="label">결석</div></div>
+      <div class="stat-card"><div class="number" style="color:var(--late)">${lc}</div><div class="label">지각</div></div>
+      <div class="stat-card"><div class="number" style="color:var(--text-dim)">${uc}</div><div class="label">미체크</div></div>
+    </div>
+    ${bulkBar}
+    ${cards}
+  </div>`;
+}
+
+function renderStudents(el){
+  const filtered=getFiltered();
+  let clsList='';
+  if(classes.length){
+    let chips='';
+    classes.forEach(c=>{const cnt=students.filter(s=>s.classId===c.id).length;chips+=`<div class="class-chip"><div><div class="name">${esc(c.name)}</div><div class="info">${esc(c.time||'')}${c.days?.length?' · '+esc(c.days.join(', ')):''} · ${cnt}명</div></div><button class="delete" onclick="deleteClass('${c.id}')">✕</button></div>`;});
+    clsList=`<div style="margin-bottom:20px"><div class="section-label">반 목록</div><div style="display:flex;flex-direction:column;gap:8px">${chips}</div></div>`;
+  }
+  let list='';
+  if(!filtered.length){
+    list=`<div class="empty-state" style="padding:40px"><div class="icon">👤</div><div class="title">학생을 추가해주세요</div></div>`;
+  } else {
+    filtered.forEach(s=>{
+      const cls=getCls(s.classId);const st=getStats(s.id);
+      const safeName=esc(s.name);const safeCls=esc(cls);
+      const safePhone=esc(s.phone||'');
+      const safeParentInfo=esc(s.parentPhone ? `보호자 ${s.parentName||''} ${s.parentPhone}` : '');
+      let sl=st.total>0?`<div class="student-stats-line">최근 30일 출석률 ${st.rate}%</div>`:'';
+      let feeInfo=s.monthlyFee?`<div style="font-size:11px;color:var(--accent);margin-top:2px">월 수강료: ${fmtWon(s.monthlyFee)}원</div>`:'';
+      list+=`<div class="student-manage-card">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="student-name">${safeName}</span>
+            ${cls?`<span class="class-badge">${safeCls}</span>`:''}
+          </div>
+          <div class="student-phone" style="margin-top:4px">${safePhone}${safeParentInfo?' · '+safeParentInfo:''}</div>
+          ${feeInfo}${sl}
+        </div>
+        <div class="actions">
+          <button onclick="openEditStudent('${s.id}')">✎</button>
+          <button onclick="deleteStudent('${s.id}')">🗑</button>
+        </div>
+      </div>`;
+    });
+  }
+  el.innerHTML=`<div style="animation:fadeIn 0.3s ease">
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="btn btn-primary" onclick="openModal('addStudentModal');populateCS('newStuClass')">+ 학생 추가</button>
+      <button class="btn btn-secondary" onclick="openAddClass()">+ 반 추가</button>
+    </div>
+    <input class="search-input" placeholder="이름 또는 전화번호로 검색..." value="${esc(searchQuery)}" oninput="searchQuery=this.value;render()">
+    ${clsList}
+    <div class="section-label">학생 목록 (${filtered.length}명)</div>
+    ${list}
+  </div>`;
+}
+
+function renderPayment(el){
+  let cOpts='<option value="all">전체 반</option>';
+  classes.forEach(c=>{cOpts+=`<option value="${c.id}" ${paymentClassFilter===c.id?'selected':''}>${esc(c.name)}</option>`;});
+  const ts=students.filter(s=>paymentClassFilter==='all'||s.classId===paymentClassFilter);
+  let tf=0,tp=0,pCnt=0,uCnt=0,ptCnt=0;
+  ts.forEach(s=>{const fee=s.monthlyFee||0;const paid=getStudentTotalPaid(s.id,paymentMonth);tf+=fee;tp+=paid;const st=getPaymentStatus(s.id,paymentMonth);if(st==='paid')pCnt++;else if(st==='partial')ptCnt++;else if(st==='unpaid')uCnt++;});
+  const ua=tf-tp;
+
+  let cards='';
+  if(!ts.length){cards=`<div class="empty-state"><div class="icon">💰</div><div class="title">등록된 학생이 없습니다</div></div>`;}
+  else{ts.forEach((s,i)=>{
+    const fee=s.monthlyFee||0;const paid=getStudentTotalPaid(s.id,paymentMonth);const st=getPaymentStatus(s.id,paymentMonth);const cls=getCls(s.classId);
+    const safeName=esc(s.name);const safeCls=esc(cls);
+    let badge='';
+    if(!fee)badge=`<span class="payment-badge" style="color:var(--text-dim);background:rgba(90,92,114,0.1);border:1px solid var(--border)">수강료 미설정</span>`;
+    else if(st==='paid')badge=`<span class="payment-badge paid">✓ 납부완료</span>`;
+    else if(st==='partial')badge=`<span class="payment-badge partial">◔ 부분납부</span>`;
+    else badge=`<span class="payment-badge unpaid">✕ 미납</span>`;
+    cards+=`<div class="payment-card" style="animation-delay:${i*25}ms" onclick="openPayDetail('${s.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px"><span class="student-name">${safeName}</span>${cls?`<span class="class-badge">${safeCls}</span>`:''}</div>
+        ${badge}
+      </div>
+      ${fee>0?`<div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div><span style="font-size:12px;color:var(--text-dim)">수강료</span><span style="font-size:14px;font-weight:600;color:var(--text);margin-left:6px">${fmtWon(fee)}원</span></div>
+        <div><span style="font-size:12px;color:var(--text-dim)">납부</span><span style="font-size:14px;font-weight:700;color:${st==='paid'?'var(--paid)':st==='partial'?'var(--partial)':'var(--text-dim)'};margin-left:6px">${fmtWon(paid)}원</span></div>
+      </div>${st!=='paid'?`<div style="margin-top:6px;font-size:12px;color:var(--unpaid)">잔액: ${fmtWon(fee-paid)}원</div>`:''}`
+      :`<div style="font-size:13px;color:var(--text-dim)">학생관리에서 수강료를 설정해주세요</div>`}
+    </div>`;
+  });}
+
+  el.innerHTML=`<div style="animation:fadeIn 0.3s ease">
+    <div class="month-selector">
+      <button class="arrow" onclick="changePayMonth(-1)">‹</button>
+      <span class="month-text">${fmtMonthLabel(paymentMonth)}</span>
+      <button class="arrow" onclick="changePayMonth(1)">›</button>
+    </div>
+    <div class="filter-row"><select onchange="paymentClassFilter=this.value;render()">${cOpts}</select></div>
+    <div class="stats-panel" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+        <div><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">이번 달 수납</div><div class="amount-display" style="color:var(--paid)">${fmtWon(tp)}<span style="font-size:14px;font-weight:500;color:var(--text-muted)">원</span></div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">미수금</div><div style="font-size:20px;font-weight:700;color:${ua>0?'var(--unpaid)':'var(--text-dim)'}">${fmtWon(ua)}<span style="font-size:12px;font-weight:500;color:var(--text-muted)">원</span></div></div>
+      </div>
+      ${tf>0?`<div class="progress-bar" style="height:8px;margin-bottom:12px"><div class="fill" style="width:${Math.min(100,Math.round(tp/tf*100))}%;background:linear-gradient(90deg,var(--present),#34d399)"></div></div>`:''}
+      <div class="payment-summary-grid">
+        <div class="stat-card"><div class="number" style="color:var(--paid);font-size:20px">${pCnt}</div><div class="label">납부완료</div></div>
+        <div class="stat-card"><div class="number" style="color:var(--partial);font-size:20px">${ptCnt}</div><div class="label">부분납부</div></div>
+        <div class="stat-card"><div class="number" style="color:var(--unpaid);font-size:20px">${uCnt}</div><div class="label">미납</div></div>
+      </div>
+    </div>
+    <div class="section-label">학생별 수납 현황</div>
+    ${cards}
+  </div>`;
+}
+
+function openPayDetail(sid){
+  const s=students.find(st=>st.id===sid);if(!s)return;
+  const fee=s.monthlyFee||0;const pList=getStudentPayments(sid,paymentMonth);const tp=pList.reduce((sum,p)=>sum+Number(p.amount),0);const cls=getCls(s.classId);
+  const safeName=esc(s.name);const safeCls=esc(cls);
+  let hist='';
+  if(!pList.length)hist=`<div style="text-align:center;padding:30px;color:var(--text-dim)"><div style="font-size:28px;margin-bottom:8px">📭</div><div>납부 내역이 없습니다</div></div>`;
+  else pList.sort((a,b)=>parseDateString(b.date)-parseDateString(a.date)).forEach(p=>{hist+=`<div class="payment-history-item"><div><div style="font-size:14px;font-weight:600;color:var(--white)">${fmtWon(p.amount)}원</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px">${esc(p.date)} · ${esc(PAY_METHODS[p.method]||p.method)}${p.memo?' · '+esc(p.memo):''}</div></div><button onclick="deletePay('${p.id}','${sid}')" style="background:none;border:none;color:var(--text-dim);font-size:16px;cursor:pointer;padding:8px;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center">🗑</button></div>`;});
+  document.getElementById('payDetailTitle').textContent=`${s.name} - ${fmtMonthLabel(paymentMonth)}`;
+  document.getElementById('payDetailContent').innerHTML=`
+    <div style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:18px;font-weight:700;color:var(--white)">${safeName}</span>${cls?`<span class="class-badge">${safeCls}</span>`:''}</div>
+      ${fee>0?`
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:var(--text-muted);font-size:13px">수강료</span><span style="color:var(--text);font-weight:600">${fmtWon(fee)}원</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:var(--text-muted);font-size:13px">납부 합계</span><span style="color:var(--paid);font-weight:600">${fmtWon(tp)}원</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--text-muted);font-size:13px">잔액</span><span style="color:${fee-tp>0?'var(--unpaid)':'var(--paid)'};font-weight:700">${fmtWon(fee-tp)}원</span></div>
+      <div class="progress-bar" style="height:8px;margin-bottom:4px"><div class="fill" style="width:${Math.min(100,Math.round(tp/fee*100))}%;background:linear-gradient(90deg,var(--present),#34d399)"></div></div>
+      <div style="text-align:right;font-size:11px;color:var(--text-dim)">${Math.min(100,Math.round(tp/fee*100))}% 납부</div>
+      `:`<div style="color:var(--text-dim);font-size:13px;margin-bottom:8px">수강료가 설정되지 않았습니다</div>`}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="section-label" style="margin-bottom:0">납부 내역</div>
+      <button class="btn btn-primary btn-sm" onclick="openAddPay('${sid}')">+ 수납 등록</button>
+    </div>
+    ${hist}`;
+  openModal('payDetailModal');
+}
+
+function openAddPay(sid){
+  const s=students.find(st=>st.id===sid);if(!s)return;
+  closeModal('payDetailModal');
+  document.getElementById('payStuId').value=sid;
+  document.getElementById('payStuInfo').innerHTML=`<div style="background:var(--bg);border-radius:12px;padding:12px 14px;border:1px solid var(--border)"><span style="font-weight:600;color:var(--white)">${esc(s.name)}</span>${s.monthlyFee?`<span style="color:var(--text-muted);font-size:13px;margin-left:8px">수강료 ${fmtWon(s.monthlyFee)}원</span>`:''}</div>`;
+  document.getElementById('payAmt').value=s.monthlyFee||'';
+  document.getElementById('payMonth').value=paymentMonth;
+  document.getElementById('payDate').value=getToday();
+  document.getElementById('payMemo').value='';
+  openModal('addPaymentModal');
+}
+
+function addPayment(){
+  const sid=document.getElementById('payStuId').value;const amt=document.getElementById('payAmt').value;
+  if(!amt||Number(amt)<=0)return alert('납부 금액을 입력해주세요');
+  payments.push({id:'pay_'+Date.now(),studentId:sid,amount:Number(amt),month:document.getElementById('payMonth').value||paymentMonth,date:document.getElementById('payDate').value||getToday(),method:document.getElementById('payMethod').value,memo:document.getElementById('payMemo').value.trim(),createdAt:new Date().toISOString()});
+  save();closeModal('addPaymentModal');setTimeout(()=>openPayDetail(sid),100);
+}
+
+function deletePay(pid,sid){if(!confirm('이 납부 내역을 삭제하시겠습니까?'))return;payments=payments.filter(p=>p.id!==pid);save();closeModal('payDetailModal');setTimeout(()=>openPayDetail(sid),100);}
+
+// ═══ SETTINGS VIEW ═══
+function renderSettings(el){
+  el.innerHTML=`<div style="animation:fadeIn 0.3s ease">
+    <div class="stats-panel">
+      <h2>⚙ 설정</h2>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">학원 이름</div>
+          <div class="setting-desc">${esc(settings.academyName || '미설정')}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="openNotifySettings()">변경</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">알림 메시지 템플릿</div>
+          <div class="setting-desc">출석/결석/지각별 메시지를 설정합니다</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="openNotifySettings()">설정</button>
+      </div>
+    </div>
+
+    <div class="stats-panel">
+      <h2>📩 보호자 알림 안내</h2>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.8">
+        출석 체크 후 각 학생 카드 아래에 <strong style="color:var(--accent)">📩 출결 알림</strong> 버튼이 나타납니다.<br>
+        미납 학생에게는 <strong style="color:var(--paid)">💰 수납안내</strong> 버튼이 함께 표시됩니다.<br>
+        과제를 안 한 학생에게는 <strong style="color:var(--homework)">📝 과제 미완료</strong> 버튼으로 바로 알림을 보낼 수 있습니다.<br><br>
+        버튼을 누르면 문자 앱이 열리며 보호자 번호와 메시지가 자동으로 입력됩니다. <strong style="color:var(--white)">보내기만 누르면 됩니다!</strong>
+      </div>
+    </div>
+
+    <div class="stats-panel">
+      <h2>� 데이터 관리</h2>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">오래된 출석 데이터 정리</div>
+          <div class="setting-desc">60일 이상 된 출석 데이터를 삭제합니다</div>
+        </div>
+        <button class="btn btn-sm" style="background:var(--accent-soft);color:var(--accent);border:1px solid rgba(108,99,255,0.3)" onclick="cleanAndSave()">정리</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">전체 데이터 초기화</div>
+          <div class="setting-desc">모든 학생, 반, 출결, 수납 데이터를 삭제합니다</div>
+        </div>
+        <button class="btn btn-sm" style="background:var(--absent-bg);color:var(--absent);border:1px solid rgba(255,107,107,0.3)" onclick="resetAll()">초기화</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">문제 해결</div>
+          <div class="setting-desc">프로그램이 제대로 작동하지 않으면 시도해보세요</div>
+        </div>
+        <button class="btn btn-sm" style="background:rgba(255,184,108,0.12);color:var(--late);border:1px solid rgba(255,184,108,0.3)" onclick="repairData()">복구</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openNotifySettings(){
+  document.getElementById('setAcademyName').value=settings.academyName||'';
+  document.getElementById('setMsgPresent').value=settings.msgPresent;
+  document.getElementById('setMsgAbsent').value=settings.msgAbsent;
+  document.getElementById('setMsgLate').value=settings.msgLate;
+  document.getElementById('setMsgPayment').value=settings.msgPayment;
+  document.getElementById('setMsgHomework').value=settings.msgHomework;
+  openModal('notifySettingsModal');
+}
+
+function saveNotifySettings(){
+  settings.academyName=document.getElementById('setAcademyName').value.trim();
+  settings.msgPresent=document.getElementById('setMsgPresent').value;
+  settings.msgAbsent=document.getElementById('setMsgAbsent').value;
+  settings.msgLate=document.getElementById('setMsgLate').value;
+  settings.msgPayment=document.getElementById('setMsgPayment').value;
+  settings.msgHomework=document.getElementById('setMsgHomework').value;
+  save();closeModal('notifySettingsModal');render();
+}
+
+function resetAll(){
+  if(!confirm('정말 모든 데이터를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.'))return;
+  if(!confirm('한 번 더 확인합니다. 모든 데이터가 영구 삭제됩니다. 계속하시겠습니까?'))return;
+  students=[];classes=[];attendance={};payments=[];homeworks=[];hwStatus={};notifiedToday={};save();render();
+}
+
+function cleanAndSave() {
+  try {
+    const beforeSize = Object.keys(attendance).length;
+    cleanOldAttendance();
+    const afterSize = Object.keys(attendance).length;
+    save();
+    alert(`완료! ${beforeSize - afterSize}개의 오래된 데이터가 삭제되었습니다.`);
+    render();
+  } catch (e) {
+    console.error('정리 중 오류:', e);
+    alert('정리 중 오류가 발생했습니다.');
+  }
+}
+
+function repairData() {
+  try {
+    let fixed = false;
+    
+    // 배열 타입 확인 및 수정
+    if (!Array.isArray(students)) { students = []; fixed = true; }
+    if (!Array.isArray(classes)) { classes = []; fixed = true; }
+    if (!Array.isArray(payments)) { payments = []; fixed = true; }
+    if (!Array.isArray(homeworks)) { homeworks = []; fixed = true; }
+    
+    // 객체 타입 확인 및 수정
+    if (typeof attendance !== 'object' || attendance === null) { attendance = {}; fixed = true; }
+    if (typeof hwStatus !== 'object' || hwStatus === null) { hwStatus = {}; fixed = true; }
+    if (typeof settings !== 'object' || settings === null) { 
+      settings = JSON.parse(JSON.stringify({
+        academyName: '',
+        msgPresent: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 출석하였습니다.',
+        msgAbsent: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 결석하였습니다. 확인 부탁드립니다.',
+        msgLate: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 지각하였습니다.',
+        msgExcused: '[{학원명}] {학생명} 학생이 {날짜}({요일}) 사유결석 처리되었습니다.',
+        msgPayment: '[{학원명}] {학생명} 학생 {월} 수강료 안내입니다. 총 수강료 {수강료}원, 현재 납부액 {납부액}원, 잔액 {잔액}원입니다.',
+        msgHomework: '[{학원명}] {학생명} 학생이 오늘 과제를 하지 않았습니다. 가정에서 확인 부탁드립니다.'
+      }));
+      fixed = true;
+    }
+    
+    // notifiedToday 확인
+    if (typeof notifiedToday !== 'object' || notifiedToday === null) { notifiedToday = {}; fixed = true; }
+    
+    // 정렬 기준이 잘못된 데이터 제거
+    students = students.filter(s => s && s.id && s.name);
+    classes = classes.filter(c => c && c.id && c.name);
+    payments = payments.filter(p => p && p.studentId && p.amount);
+    
+    save();
+    if (fixed) {
+      alert('손상된 데이터를 복구했습니다!');
+    } else {
+      alert('데이터에 문제가 없습니다.');
+    }
+    render();
+  } catch (e) {
+    console.error('복구 중 오류:', e);
+    alert('복구 중 오류가 발생했습니다. 전체 데이터 초기화를 시도해주세요.');
+  }
+}
+
+// ═══ STATS VIEW ═══
+function renderStatsView(el){
+  if(!students.length){el.innerHTML=`<div class="stats-panel"><h2>📊 전체 출석 현황</h2><div style="color:var(--text-dim);font-size:13px">학생을 먼저 등록해주세요.</div></div>`;return;}
+  let tp=0,ta=0,tl=0,te=0,tr=0;
+  students.forEach(s=>{const st=getStats(s.id);tp+=st.present;ta+=st.absent;tl+=st.late;te+=st.excused;tr+=st.total;});
+  const or=tr>0?Math.round(tp/tr*100):0;const rc=or>=80?'var(--present)':or>=60?'var(--late)':'var(--absent)';
+  const sorted=students.map(s=>({...s,stats:getStats(s.id)})).sort((a,b)=>b.stats.rate-a.stats.rate);
+  let perS='';
+  sorted.forEach(s=>{const cls=getCls(s.classId);const c=s.stats.rate>=80?'var(--present)':s.stats.rate>=60?'var(--late)':'var(--absent)';const g=s.stats.rate>=80?'linear-gradient(90deg,var(--present),#34d399)':s.stats.rate>=60?'linear-gradient(90deg,var(--late),#fbbf24)':'linear-gradient(90deg,var(--absent),#f87171)';
+    perS+=`<div class="student-manage-card" style="flex-direction:column;align-items:stretch">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-weight:600;color:var(--white)">${esc(s.name)}</span>${cls?`<span class="class-badge">${esc(cls)}</span>`:''}</div>
+        <span style="font-size:20px;font-weight:700;color:${c}">${s.stats.total>0?s.stats.rate+'%':'—'}</span>
+      </div>
+      ${s.stats.total>0?`<div class="progress-bar"><div class="fill" style="width:${s.stats.rate}%;background:${g}"></div></div>
+      <div style="display:flex;gap:12px;font-size:11px;color:var(--text-muted)"><span>출석 ${s.stats.present}</span><span>결석 ${s.stats.absent}</span><span>지각 ${s.stats.late}</span><span>사유 ${s.stats.excused}</span></div>`:''}
+    </div>`;});
+
+  const today=getToday();let hh='<th class="name-col">이름</th>';
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=fmtDate(d);hh+=`<th class="${ds===today?'today':''}">${d.getDate()}<br>${getKDay(ds)}</th>`;}
+  let hr='';
+  students.forEach(s=>{let cells=`<td class="name-col">${esc(s.name)}</td>`;for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=fmtDate(d);const st=getAtt(s.id,ds);if(st){const si=STATUS[st];cells+=`<td><span class="heat-icon" style="background:var(--${st}-bg);color:var(--${st})">${si.icon}</span></td>`;}else cells+=`<td style="color:var(--text-dim)">·</td>`;}hr+=`<tr>${cells}</tr>`;});
+
+  el.innerHTML=`<div style="animation:fadeIn 0.3s ease">
+    <div class="stats-panel"><h2>📊 전체 출석 현황 (최근 30일)</h2>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><div class="overall-rate" style="color:${rc}">${or}%</div><div style="font-size:13px;color:var(--text-muted)">전체 출석률</div></div>
+      <div class="stats-grid">
+        <div style="text-align:center"><div style="font-size:22px;font-weight:700;color:var(--present)">${tp}</div><div style="font-size:11px;color:var(--text-muted)">출석</div></div>
+        <div style="text-align:center"><div style="font-size:22px;font-weight:700;color:var(--absent)">${ta}</div><div style="font-size:11px;color:var(--text-muted)">결석</div></div>
+        <div style="text-align:center"><div style="font-size:22px;font-weight:700;color:var(--late)">${tl}</div><div style="font-size:11px;color:var(--text-muted)">지각</div></div>
+        <div style="text-align:center"><div style="font-size:22px;font-weight:700;color:var(--excused)">${te}</div><div style="font-size:11px;color:var(--text-muted)">사유</div></div>
+      </div>
+    </div>
+    <div class="section-label">학생별 출석률 (최근 30일)</div>${perS}
+    <div class="stats-panel" style="margin-top:14px"><h2>📅 최근 7일 출석 현황</h2>
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="heat-table"><thead><tr>${hh}</tr></thead><tbody>${hr}</tbody></table></div>
+    </div>
+  </div>`;
+}
+
+// ─── Actions ───
+function changeDate(o){const d=parseDateString(selectedDate);d.setDate(d.getDate()+o);selectedDate=fmtDate(d);render();}
+function markAtt(sid,status){
+  const k=`${selectedDate}_${sid}`;
+  if(attendance[k]===status){
+    delete attendance[k];
+    delete hwStatus[hwKey(sid)];
+    delete notifiedToday[`${selectedDate}_${sid}`];
+    delete notifiedToday[`hw_${selectedDate}_${sid}`];
+  } else {
+    attendance[k]=status;
+    delete notifiedToday[`${selectedDate}_${sid}`];
+  }
+  save();
+  render();
+}
+function markAllPresent(){getFiltered().forEach(s=>{attendance[`${selectedDate}_${s.id}`]='present';delete notifiedToday[`${selectedDate}_${s.id}`];});save();render();}
+function setHomeworkStatus(sid,status){
+  const k=hwKey(sid);
+  if(hwStatus[k]===status) delete hwStatus[k];
+  else hwStatus[k]=status;
+  if(status!=='notdone') delete notifiedToday[`hw_${selectedDate}_${sid}`];
+  save();
+  render();
+}
+
+function populateCS(sid){const sel=document.getElementById(sid);sel.innerHTML='<option value="">반 선택 (선택사항)</option>';classes.forEach(c=>{sel.innerHTML+=`<option value="${c.id}">${esc(c.name)}</option>`;});}
+function openModal(id){document.getElementById(id).classList.remove('hidden');}
+function closeModal(id){document.getElementById(id).classList.add('hidden');}
+
+function addStudent(){
+  const name=document.getElementById('newStuName').value.trim();
+  if(!name)return alert('이름을 입력해주세요');
+  students.push({id:'stu_'+Date.now(),name,phone:document.getElementById('newStuPhone').value.trim(),parentPhone:document.getElementById('newStuParent').value.trim(),parentName:document.getElementById('newStuParentName').value.trim(),classId:document.getElementById('newStuClass').value,monthlyFee:Number(document.getElementById('newStuFee').value)||0,createdAt:getToday()});
+  save();['newStuName','newStuPhone','newStuParent','newStuParentName','newStuFee'].forEach(id=>document.getElementById(id).value='');
+  closeModal('addStudentModal');render();
+}
+
+function openEditStudent(id){
+  const s=students.find(s=>s.id===id);if(!s)return;
+  document.getElementById('editStuId').value=s.id;
+  document.getElementById('editStuName').value=s.name;
+  document.getElementById('editStuPhone').value=s.phone||'';
+  document.getElementById('editStuParent').value=s.parentPhone||'';
+  document.getElementById('editStuParentName').value=s.parentName||'';
+  document.getElementById('editStuFee').value=s.monthlyFee||'';
+  populateCS('editStuClass');document.getElementById('editStuClass').value=s.classId||'';
+  openModal('editStudentModal');
+}
+
+function updateStudent(){
+  const id=document.getElementById('editStuId').value;const idx=students.findIndex(s=>s.id===id);if(idx===-1)return;
+  students[idx].name=document.getElementById('editStuName').value.trim();
+  students[idx].phone=document.getElementById('editStuPhone').value.trim();
+  students[idx].parentPhone=document.getElementById('editStuParent').value.trim();
+  students[idx].parentName=document.getElementById('editStuParentName').value.trim();
+  students[idx].classId=document.getElementById('editStuClass').value;
+  students[idx].monthlyFee=Number(document.getElementById('editStuFee').value)||0;
+  save();closeModal('editStudentModal');render();
+}
+
+function deleteStudent(id){if(!confirm('정말 삭제하시겠습니까?'))return;students=students.filter(s=>s.id!==id);save();render();}
+
+function openAddClass(){newClassDays=[];document.getElementById('newClsName').value='';document.getElementById('newClsTime').value='';renderDaySel();openModal('addClassModal');}
+function renderDaySel(){const c=document.getElementById('daySelector');c.innerHTML='';['월','화','수','목','금','토','일'].forEach(day=>{const b=document.createElement('button');b.className='day-btn'+(newClassDays.includes(day)?' active':'');b.textContent=day;b.onclick=()=>{if(newClassDays.includes(day))newClassDays=newClassDays.filter(d=>d!==day);else newClassDays.push(day);renderDaySel();};c.appendChild(b);});}
+function addClass(){const name=document.getElementById('newClsName').value.trim();if(!name)return alert('반 이름을 입력해주세요');classes.push({id:'cls_'+Date.now(),name,time:document.getElementById('newClsTime').value.trim(),days:[...newClassDays]});save();closeModal('addClassModal');render();}
+function deleteClass(id){if(!confirm('반을 삭제하시겠습니까?'))return;classes=classes.filter(c=>c.id!==id);students=students.map(s=>s.classId===id?{...s,classId:''}:s);save();render();}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)o.classList.add('hidden');});});
+
+// 전역 에러 핸들러
+window.addEventListener('error', (event) => {
+  console.error('오류 발생:', event.error);
+  // 복구 시도
+  try {
+    render();
+  } catch (e) {
+    console.error('렌더링 재시도 실패:', e);
+  }
+});
+
+// 페이지 로드 시 데이터 무결성 확인
+window.addEventListener('load', () => {
+  try {
+    // 모든 필수 객체가 올바른 타입인지 확인
+    if (!Array.isArray(students)) students = [];
+    if (!Array.isArray(classes)) classes = [];
+    if (typeof attendance !== 'object' || attendance === null) attendance = {};
+    if (!Array.isArray(payments)) payments = [];
+    if (!Array.isArray(homeworks)) homeworks = [];
+    if (typeof hwStatus !== 'object' || hwStatus === null) hwStatus = {};
+    if (typeof settings !== 'object' || settings === null) settings = {};
+    
+    render();
+  } catch (e) {
+    console.error('초기화 중 오류:', e);
+    alert('프로그램 초기화 중 오류가 발생했습니다. 설정에서 데이터 초기화를 시도해주세요.');
+  }
+});
+
+// 주기적으로 데이터 정리 (30분마다)
+setInterval(() => {
+  try {
+    cleanOldAttendance();
+    save();
+  } catch (e) {
+    console.error('자동 정리 중 오류:', e);
+  }
+}, 30 * 60 * 1000);
+
+// PWA 서비스 워커 등록
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW 등록 실패:', e));
+  });
+}
+</script>
+</body>
+</html>
