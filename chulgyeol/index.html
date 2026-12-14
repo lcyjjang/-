@@ -190,6 +190,8 @@ h3{font-size:17px;margin:0 0 8px}
 .k{font-family:ui-monospace,Menlo,monospace;background:var(--pri2);color:var(--pri3);border-radius:7px;padding:1px 7px;font-size:14.5px;white-space:nowrap}
 .v{background:var(--pri);color:#fff;border-radius:99px;padding:1px 9px;font-size:13.5px;white-space:nowrap}
 .cpy{border:1px solid var(--line);border-radius:9px;padding:0 9px;min-height:30px;font-size:13px;background:var(--card);margin-left:4px}
+.note.mac{background:var(--pri2);color:var(--pri3);border-radius:14px;padding:10px 12px}
+.note.mac code{display:block;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--card);color:var(--ink);font:12.5px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;-webkit-user-select:text;user-select:text}
 .meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--in)}
 .meter.over i{background:var(--warn)}
 .bytes{font-size:13px;color:var(--mut)}
@@ -211,7 +213,7 @@ h3{font-size:17px;margin:0 0 8px}
  <div class="card sec" id="smsCard">
   <h3>보호자 문자</h3>
   <div class="tog"><span>문자 보내기<small>끄면 기록만 합니다</small></span><input type="checkbox" class="sw" data-set="sms" aria-label="문자 보내기"></div>
-  <div class="tog"><span>보낸 뒤 앱으로 자동 복귀<small>단축어가 끝나면 이 앱으로 돌아옵니다(iOS 26 이상 권장)</small></span><input type="checkbox" class="sw" data-set="back" aria-label="자동 복귀"></div>
+  <div class="tog"><span>보낸 뒤 앱으로 자동 복귀<small>단축어가 끝나면 단축어 앱이 이 앱을 다시 엽니다</small></span><input type="checkbox" class="sw" data-set="back" aria-label="자동 복귀"></div>
   <div class="fld" style="margin-top:8px"><label for="sTplIn">등원 문구</label><textarea id="sTplIn" data-set="tplIn"></textarea><div class="meter" id="mIn"><i></i></div><div class="bytes" id="bIn"></div></div>
   <div class="fld"><label for="sTplOut">하원 문구</label><textarea id="sTplOut" data-set="tplOut"></textarea><div class="meter" id="mOut"><i></i></div><div class="bytes" id="bOut"></div></div>
   <p class="note">넣을 수 있는 말: <span class="k">{학원명}</span> <span class="k">{이름}</span> <span class="k">{시각}</span>. 한글 45자(90바이트) 이내면 단문입니다.</p>
@@ -222,7 +224,9 @@ h3{font-size:17px;margin:0 0 8px}
  <div class="card sec" id="helperCard">
   <h3>문자 단축어 만들기 (처음 한 번, 약 5분)</h3>
   <p class="note" style="margin-top:0">아이폰에서는 앱이 문자를 직접 보낼 수 없어서, 단축어 앱이 대신 보냅니다. 단축어 앱 → <b>+</b> → 이름을 <span class="k" id="hName">출결문자</span><button class="cpy" data-act="copy" data-copy="출결문자" id="hNameCopy">복사</button> 로 정하고 아래 동작을 순서대로 추가하세요.</p>
+  <div class="note mac"><b>Mac이 있으면 1분이면 됩니다.</b> Mac의 터미널에 아래 한 줄을 붙여넣고 Enter → 열리는 창에서 ‘단축어 추가’. iCloud로 이 아이폰에도 생깁니다.<code id="macCmd"></code><button class="cpy" data-act="copy" id="macCopy" style="margin-left:0">한 줄 복사</button></div>
   <ol class="steps" id="helperSteps"></ol>
+  <p class="note">새로 넣은 동작은 맨 아래에 붙습니다. 4~7번은 길게 눌러 ‘반복 종료’ 위로 끌어 올리세요. 보낸 뒤 이 앱으로 돌아오는 것은 앱이 따로 처리하므로 만들 필요가 없습니다.</p>
   <div class="fld" style="margin-top:12px"><label for="sShort">이 앱이 부를 단축어 이름</label><input id="sShort" data-set="shortcut" maxlength="30"></div>
   <div class="tog"><span>테스트 문자가 잘 갔다<small>문자창 없이 보내지고 앱으로 돌아왔으면 켜 주세요</small></span><input type="checkbox" class="sw" data-set="helperOk" aria-label="단축어 확인"></div>
  </div>
@@ -306,7 +310,7 @@ h3{font-size:17px;margin:0 0 8px}
 <script>
 {
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 /* ---------- 저장 ---------- */
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('cg.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -459,9 +463,9 @@ if (PREVIEW && !students.length && LS.get('demo', null) === null) {
 }
 window.__openURL = window.__openURL || (u => { location.href = u; });
 function shortcutURL(msgs) {
-  const p = { msgs };
-  if (S.back) p.back = backURL();
-  return 'shortcuts://run-shortcut?name=' + encodeURIComponent(S.shortcut || '출결문자') + '&input=text&text=' + encodeURIComponent(JSON.stringify(p));
+  const q = 'name=' + encodeURIComponent(S.shortcut || '출결문자') + '&input=text&text=' + encodeURIComponent(JSON.stringify({ msgs }));
+  // 자동 복귀: 단축어가 끝나면 단축어 앱이 x-success 주소(이 앱)를 엽니다.
+  return S.back ? 'shortcuts://x-callback-url/run-shortcut?' + q + '&x-success=' + encodeURIComponent(backURL()) : 'shortcuts://run-shortcut?' + q;
 }
 function sendSms(msgs, label, kind, head) {
   if (!msgs.length) { toast('보낼 번호가 없습니다.'); return; }
@@ -738,22 +742,20 @@ function setupItems() {
 }
 const HELPER = [
   ['입력에서 사전 가져오기', '입력: <span class="v">단축어 입력</span>'],
-  ['변수 설정', '변수 이름 <span class="k">데이터</span><button class="cpy" data-act="copy" data-copy="데이터">복사</button>, 입력: 바로 위 <span class="v">사전</span>'],
-  ['사전 값 가져오기', '키 <span class="k">msgs</span><button class="cpy" data-act="copy" data-copy="msgs">복사</button>, 사전: <span class="v">데이터</span>'],
-  ['각각 반복', '목록: 바로 위 <span class="v">사전 값</span> — ‘반복 종료’가 함께 생깁니다. 아래 4개를 그 안에 넣습니다.'],
+  ['사전 값 가져오기', '키 <span class="k">msgs</span><button class="cpy" data-act="copy" data-copy="msgs">복사</button>, 사전: 바로 위 <span class="v">사전</span>'],
+  ['각각 반복', '목록: 바로 위 <span class="v">사전 값</span> — ‘반복 종료’가 함께 생깁니다. 아래 4개는 둘 사이에 넣습니다.'],
   ['사전 값 가져오기', '키 <span class="k">to</span><button class="cpy" data-act="copy" data-copy="to">복사</button>, 사전: <span class="v">반복 항목</span>', 1],
   ['변수 설정', '변수 이름 <span class="k">번호</span><button class="cpy" data-act="copy" data-copy="번호">복사</button>', 1],
   ['사전 값 가져오기', '키 <span class="k">body</span><button class="cpy" data-act="copy" data-copy="body">복사</button>, 사전: <span class="v">반복 항목</span>', 1],
-  ['메시지 보내기', '메시지: 바로 위 <span class="v">사전 값</span>, 수신자: <span class="v">번호</span>, 펼쳐서 <b>실행 시 보기 끔</b> ← 가장 중요', 1],
-  ['(반복 종료 아래) 사전 값 가져오기', '키 <span class="k">back</span><button class="cpy" data-act="copy" data-copy="back">복사</button>, 사전: <span class="v">데이터</span>'],
-  ['만약', '입력: 바로 위 <span class="v">사전 값</span>, 조건: <b>값이 있음</b>'],
-  ['URL 열기', '(만약 안에) URL: <span class="v">사전 값</span> — 보낸 뒤 이 앱으로 돌아오게 합니다']
+  ['메시지 보내기', '메시지: 바로 위 <span class="v">사전 값</span>, 수신자: <span class="v">번호</span>, 펼쳐서 <b>실행 시 보기 끔</b> ← 가장 중요', 1]
 ];
 function renderSettings() {
   document.querySelectorAll('[data-set]').forEach(el => { const k = el.dataset.set; if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = S[k] == null ? '' : S[k]; });
   $('#setupList').innerHTML = setupItems().map(i => `<li class="${i.ok ? 'ok' : ''}"><i>${i.ok ? '✓' : ''}</i>${esc(i.t)}</li>`).join('');
   $('#helperSteps').innerHTML = HELPER.map(([a, b, ind]) => `<li style="${ind ? 'margin-left:22px' : ''}"><span><b>${a}</b><br><span class="mut">${b}</span></span></li>`).join('');
   $('#hName').textContent = S.shortcut || '출결문자'; $('#hNameCopy').dataset.copy = S.shortcut || '출결문자';
+  { const nm = (S.shortcut || '출결문자').replace(/['"\\/]/g, ''), cmd = PREVIEW ? '(홈 화면에 설치한 앱에서 보입니다)' : `cd ~/Downloads && curl -fsSLo helper.shortcut ${new URL('helper.shortcut', location.href).href} && shortcuts sign -i helper.shortcut -o '${nm}.shortcut' && open '${nm}.shortcut'`;
+    $('#macCmd').textContent = cmd; $('#macCopy').dataset.copy = cmd; $('#macCopy').classList.toggle('hide', PREVIEW); }
   meter('tplIn', '#mIn', '#bIn', { 이름: longestName(), 시각: '14:05' });
   meter('tplOut', '#mOut', '#bOut', { 이름: longestName(), 시각: '18:30' });
   meter('tplFee', '#mFee', '#bFee', { 이름: longestName(), 월: 12, 금액: won(Math.max(180000, ...students.map(s => s.fee || 0))) });

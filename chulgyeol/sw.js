@@ -1,5 +1,5 @@
 // 학원 출결 앱 오프라인 캐시 — 앱을 고치면 아래 버전만 올리면 됩니다.
-const CACHE = 'chulgyeol-v1.0.0';
+const CACHE = 'chulgyeol-v1.1.0';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
