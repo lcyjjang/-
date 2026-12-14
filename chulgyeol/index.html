@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>학원 출결</title>
+<meta name="claude:search" content="학원 출결 앱입니다. 학생이 이름 버튼을 누르면 등원·하원을 기록하고 단축어를 통해 보호자에게 문자를 보냅니다. 기록·월별 통계·학생 관리·수납·설정 탭이 있는 아이폰 홈 화면 설치형 웹앱으로, 키오스크처럼 큰 이름 타일 화면을 씁니다.">
+<meta name="description" content="학생이 이름을 누르면 등원·하원을 기록하고 보호자에게 문자를 보내는 학원 출결 앱">
+<meta name="theme-color" content="#1554ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="출결">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f7,#0d0f13);--card:light-dark(#fff,#181b21);--ink:light-dark(#111418,#eef1f5);--mut:light-dark(#5c6573,#9aa4b2);--line:light-dark(#e2e5ea,#2a2f37);--pri:#1554ee;--pri2:light-dark(#e8efff,#1b2a4d);--pri3:light-dark(#1554ee,#8fb0ff);--in:#0f9358;--inbg:light-dark(#e6f6ee,#123323);--out:light-dark(#8a93a1,#6b7482);--outbg:light-dark(#eceef2,#20242b);--warn:#d63d22;--wbg:light-dark(#fff1ec,#3a1d16);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}
+input,textarea,select,button{font:inherit;color:inherit}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:currentColor;flex:none}
+.hide{display:none!important}
+.mut{color:var(--mut)}
+.app{min-height:100%;padding-top:var(--st)}
+.view{padding:12px 16px calc(96px + var(--sb));max-width:1100px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:14px;background:var(--pri);color:#fff;font-weight:700}
+.btn.sub{background:var(--pri2);color:var(--pri3)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--wbg);color:var(--warn)}
+.btn.sm{min-height:38px;padding:0 12px;border-radius:11px;font-size:15px}
+.btn[disabled]{opacity:.45}
+.card{background:var(--card);border-radius:18px;padding:16px;border:1px solid var(--line)}
+h2{font-size:24px;margin:6px 0 12px;line-height:1.2}
+h3{font-size:17px;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- ============ 출석(키오스크) ============ -->
+<style>
+.kh{display:flex;align-items:center;gap:12px;padding:10px 16px 4px;max-width:1100px;margin:0 auto}
+.kh .ac{font-size:22px;font-weight:800;line-height:1.15}
+.kh .dt{color:var(--mut);font-size:14.5px}
+.kh .clk{margin-left:auto;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.lockb{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--mut);background:var(--card);border:1px solid var(--line)}
+.lockb.on{color:#fff;background:var(--pri);border-color:var(--pri)}
+.kst{display:flex;gap:8px;padding:6px 16px;max-width:1100px;margin:0 auto}
+.kst span{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:14px;color:var(--mut);text-align:center}
+.kst b{display:block;font-size:22px;color:var(--ink);line-height:1.2}
+.kst .a b{color:var(--in)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 16px 8px;max-width:1100px;margin:0 auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:4px 16px calc(110px + var(--sb));max-width:1100px;margin:0 auto}
+.nm{position:relative;min-height:92px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .08s}
+.nm:active{transform:scale(.97)}
+.nm b{font-size:23px;line-height:1.15;letter-spacing:-.3px;overflow-wrap:anywhere}
+.nm small{font-size:13.5px;color:var(--mut)}
+.nm .tg{align-self:flex-start;font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--bg);color:var(--mut)}
+.nm.in{background:var(--in);border-color:var(--in);color:#fff}
+.nm.in small,.nm.in .tg{color:#fff}.nm.in .tg{background:rgba(255,255,255,.22)}
+.nm.out{background:var(--outbg);color:var(--out)}
+.nm.out b{color:var(--out)}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
+.khelp{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(12px + var(--sb));text-align:center;color:var(--mut);font-size:14.5px;background:linear-gradient(transparent,var(--bg) 35%)}
+.admin .khelp{display:none}
+.banner{margin:6px 16px 2px;max-width:1068px;background:var(--pri2);color:var(--pri3);border-radius:14px;padding:10px 14px;font-size:14.5px;display:flex;gap:10px;align-items:center}
+@media (min-width:1100px){.banner{margin-inline:auto}}
+.banner b{font-weight:700}
+</style>
+<section id="v-kiosk">
+ <header class="kh">
+  <div><div class="ac" id="kAcad">학원</div><div class="dt" id="kDate"></div></div>
+  <div class="clk" id="kClock">--:--</div>
+  <button class="lockb" id="lockBtn" data-act="lockbtn" aria-label="관리 모드"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg></button>
+ </header>
+ <div id="previewBanner" class="banner hide"><span class="sp"><b>미리보기</b>입니다. 문자는 보내지 않고 흉내만 냅니다. 예시 학생 8명, 자물쇠 비밀번호 0000. 실제 설치는 GitHub Pages에 올린 주소에서 합니다.</span></div>
+ <div id="installBanner" class="banner hide"><span class="sp">아이폰에 설치하려면 Safari <b>공유</b> → <b>홈 화면에 추가</b>를 누르세요.</span><button class="btn sm sub" data-act="hideBanner">닫기</button></div>
+ <div id="adminBanner" class="banner hide"><span class="sp">관리 모드입니다. 학생들이 쓸 때는 오른쪽 위 <b>파란 자물쇠</b>를 눌러 잠그세요.</span></div>
+ <div id="setupBanner" class="banner hide"><span class="sp" id="setupText"></span><button class="btn sm sub" data-act="goSetup">설정</button></div>
+ <div class="kst"><span class="a"><b id="cIn">0</b>수업 중</span><span><b id="cOut">0</b>하원</span><span><b id="cNot">0</b>미등원</span></div>
+ <nav class="chips" id="chips" aria-label="반 선택"></nav>
+ <div class="grid" id="grid"></div>
+ <p class="khelp">이름을 누르면 <b>등원</b>, 수업이 끝나고 한 번 더 누르면 <b>하원</b>입니다.</p>
+</section>
+
+<!-- ============ 기록 ============ -->
+<style>
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;min-height:40px;border-radius:11px;font-weight:700;color:var(--mut)}
+.seg button.on{background:var(--pri);color:#fff}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.nav .lbl{flex:1;text-align:center;font-weight:800;font-size:19px}
+.nav input{border:1px solid var(--line);border-radius:12px;background:var(--card);height:44px;padding:0 10px;font-size:16px}
+.ib{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.sum b{display:block;font-size:22px;line-height:1.2}
+.sum span{font-size:13.5px;color:var(--mut)}
+.list{display:grid;gap:8px}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.li .tm{font-variant-numeric:tabular-nums;font-weight:800;font-size:18px;min-width:3.2em}
+.li .nmx b{display:block;font-size:17px}
+.li .nmx small{color:var(--mut);font-size:13.5px}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:1px}
+.p-in{background:var(--inbg);color:var(--in)}.p-out{background:var(--outbg);color:var(--out)}.p-w{background:var(--wbg);color:var(--warn)}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.tbl th,.tbl td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.tbl th{font-size:13px;color:var(--mut);font-weight:600}
+.tbl td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr:last-child td{border-bottom:0}
+.bar{height:8px;border-radius:99px;background:var(--pri2);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--pri)}
+</style>
+<section id="v-log" class="view hide">
+ <h2>기록</h2>
+ <div class="seg" role="tablist"><button data-act="logMode" data-v="day" id="lmDay" class="on">일별</button><button data-act="logMode" data-v="month" id="lmMonth">월별 통계</button></div>
+ <div id="logDay">
+  <div class="nav"><button class="ib" data-act="logPrev" aria-label="이전 날">‹</button><input type="date" id="logDate" class="sp" aria-label="날짜"><button class="ib" data-act="logNext" aria-label="다음 날">›</button></div>
+  <div class="sum"><div><b id="lsIn">0</b><span>등원</span></div><div><b id="lsOut">0</b><span>하원</span></div><div><b id="lsSms">0</b><span>문자 요청</span></div></div>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm sub" data-act="logAdd">+ 기록 직접 추가</button><span class="sp"></span><button class="btn sm ghost" data-act="csv">이번 달 CSV</button></div>
+  <div class="list" id="logList"></div>
+ </div>
+ <div id="logMonth" class="hide">
+  <div class="nav"><button class="ib" data-act="monPrev" aria-label="이전 달">‹</button><div class="lbl" id="monLbl"></div><button class="ib" data-act="monNext" aria-label="다음 달">›</button></div>
+  <div class="sum"><div><b id="msDays">0</b><span>운영일</span></div><div><b id="msIn">0</b><span>등원 합계</span></div><div><b id="msAvg">-</b><span>평균 수업</span></div></div>
+  <div style="overflow-x:auto"><table class="tbl" id="monTbl"></table></div>
+ </div>
+</section>
+
+<!-- ============ 학생 ============ -->
+<style>
+.search{width:100%;height:46px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 14px;font-size:16px;margin-bottom:10px}
+.stu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;width:100%}
+.stu b{font-size:17px}.stu small{display:block;color:var(--mut);font-size:13.5px}
+.stu.off{opacity:.55}
+.clsl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.clsb{min-height:38px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14.5px;display:inline-flex;gap:6px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+</style>
+<section id="v-students" class="view hide">
+ <h2>학생</h2>
+ <div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="stuAdd">+ 학생 추가</button><button class="btn sm sub" data-act="stuImport">엑셀 붙여넣기</button><span class="sp"></span><span class="mut" id="stuCount"></span></div>
+ <h3 style="margin-top:6px">반 <span class="mut" style="font-weight:400;font-size:14px">— 요일을 정하면 출석 화면 ‘오늘’에 그날 반만 보입니다</span></h3>
+ <div class="clsl" id="clsList"></div>
+ <input class="search" id="stuSearch" placeholder="이름·반·번호 검색" autocomplete="off">
+ <div class="list" id="stuList"></div>
+</section>
+
+<!-- ============ 수납 ============ -->
+<section id="v-pay" class="view hide">
+ <h2>수납</h2>
+ <div class="nav"><button class="ib" data-act="payPrev" aria-label="이전 달">‹</button><div class="lbl" id="payLbl"></div><button class="ib" data-act="payNext" aria-label="다음 달">›</button></div>
+ <div class="sum"><div><b id="psPaid">0</b><span>납부</span></div><div><b id="psUnpaid">0</b><span>미납</span></div><div><b id="psAmt">0</b><span>미납 금액</span></div></div>
+ <div class="row" style="margin-bottom:10px"><span class="mut sp" style="font-size:14px">버튼을 누르면 오늘 날짜로 납부 처리됩니다. 수강료는 학생 정보에서 정합니다.</span><button class="btn sm sub" data-act="payRemind">미납 안내 문자</button></div>
+ <div class="list" id="payList"></div>
+</section>
+
+<!-- ============ 설정 ============ -->
+<style>
+.sec{margin-bottom:14px}
+.fld{display:grid;gap:4px;margin-bottom:12px}
+.fld label,.fld .lb{font-size:14px;color:var(--mut)}
+.fld input,.fld textarea,.fld select{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+.fld textarea{min-height:64px;resize:vertical}
+.tog{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tog:first-of-type{border-top:0}
+.tog span{flex:1}.tog small{display:block;color:var(--mut);font-size:13.5px}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw:checked{background:var(--in)}.sw:checked::after{transform:translateX(20px)}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.chk li{display:flex;gap:10px;align-items:center;font-size:15.5px}
+.chk i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-style:normal;font-size:14px;font-weight:800}
+.chk li.ok i{background:var(--in);border-color:var(--in);color:#fff}
+.steps{counter-reset:s;list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:15px}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13.5px}
+.steps.in2 li{margin-left:22px}
+.k{font-family:ui-monospace,Menlo,monospace;background:var(--pri2);color:var(--pri3);border-radius:7px;padding:1px 7px;font-size:14.5px;white-space:nowrap}
+.v{background:var(--pri);color:#fff;border-radius:99px;padding:1px 9px;font-size:13.5px;white-space:nowrap}
+.cpy{border:1px solid var(--line);border-radius:9px;padding:0 9px;min-height:30px;font-size:13px;background:var(--card);margin-left:4px}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--in)}
+.meter.over i{background:var(--warn)}
+.bytes{font-size:13px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.wn{background:var(--wbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px}
+</style>
+<section id="v-settings" class="view hide">
+ <h2>설정</h2>
+ <div class="card sec"><h3>처음 설정</h3><ul class="chk" id="setupList"></ul></div>
+
+ <div class="card sec">
+  <h3>학원 · 출석 동작</h3>
+  <div class="fld"><label for="sAcad">학원명 (문자 맨 앞에 들어감)</label><input id="sAcad" data-set="academy" maxlength="20"></div>
+  <div class="fld"><label for="sDup">같은 학생이 다시 누르면 무시할 시간(분)</label><input id="sDup" data-set="dup" type="number" min="0" max="120" inputmode="numeric"></div>
+  <div class="tog"><span>누를 때 확인창<small>‘○○ 등원 처리할까요?’로 잘못 누른 경우를 막습니다</small></span><input type="checkbox" class="sw" data-set="confirm" aria-label="확인창"></div>
+  <div class="tog"><span>화면 꺼짐 방지<small>앱이 켜져 있는 동안 화면이 꺼지지 않게 합니다(지원 기기)</small></span><input type="checkbox" class="sw" data-set="wake" aria-label="화면 꺼짐 방지"></div>
+ </div>
+
+ <div class="card sec" id="smsCard">
+  <h3>보호자 문자</h3>
+  <div class="tog"><span>문자 보내기<small>끄면 기록만 합니다</small></span><input type="checkbox" class="sw" data-set="sms" aria-label="문자 보내기"></div>
+  <div class="tog"><span>보낸 뒤 앱으로 자동 복귀<small>단축어가 끝나면 이 앱으로 돌아옵니다(iOS 26 이상 권장)</small></span><input type="checkbox" class="sw" data-set="back" aria-label="자동 복귀"></div>
+  <div class="fld" style="margin-top:8px"><label for="sTplIn">등원 문구</label><textarea id="sTplIn" data-set="tplIn"></textarea><div class="meter" id="mIn"><i></i></div><div class="bytes" id="bIn"></div></div>
+  <div class="fld"><label for="sTplOut">하원 문구</label><textarea id="sTplOut" data-set="tplOut"></textarea><div class="meter" id="mOut"><i></i></div><div class="bytes" id="bOut"></div></div>
+  <p class="note">넣을 수 있는 말: <span class="k">{학원명}</span> <span class="k">{이름}</span> <span class="k">{시각}</span>. 한글 45자(90바이트) 이내면 단문입니다.</p>
+  <div class="row" style="margin-top:10px"><button class="btn sm sub" data-act="testSms">테스트 문자</button><button class="btn sm sub" data-act="notice">전체 보호자 안내 문자</button></div>
+  <p class="note">전체 안내는 처음 한 번 보내 두면, 번호마다 뜨는 ‘항상 허용’을 원장님이 미리 눌러 둘 수 있습니다.</p>
+ </div>
+
+ <div class="card sec" id="helperCard">
+  <h3>문자 단축어 만들기 (처음 한 번, 약 5분)</h3>
+  <p class="note" style="margin-top:0">아이폰에서는 앱이 문자를 직접 보낼 수 없어서, 단축어 앱이 대신 보냅니다. 단축어 앱 → <b>+</b> → 이름을 <span class="k" id="hName">출결문자</span><button class="cpy" data-act="copy" data-copy="출결문자" id="hNameCopy">복사</button> 로 정하고 아래 동작을 순서대로 추가하세요.</p>
+  <ol class="steps" id="helperSteps"></ol>
+  <div class="fld" style="margin-top:12px"><label for="sShort">이 앱이 부를 단축어 이름</label><input id="sShort" data-set="shortcut" maxlength="30"></div>
+  <div class="tog"><span>테스트 문자가 잘 갔다<small>문자창 없이 보내지고 앱으로 돌아왔으면 켜 주세요</small></span><input type="checkbox" class="sw" data-set="helperOk" aria-label="단축어 확인"></div>
+ </div>
+
+ <div class="card sec">
+  <h3>수납 문자</h3>
+  <div class="fld"><label for="sTplFee">미납 안내 문구</label><textarea id="sTplFee" data-set="tplFee"></textarea><div class="meter" id="mFee"><i></i></div><div class="bytes" id="bFee"></div></div>
+  <p class="note">넣을 수 있는 말: <span class="k">{학원명}</span> <span class="k">{이름}</span> <span class="k">{월}</span> <span class="k">{금액}</span></p>
+  <div class="fld" style="margin-top:10px"><label for="sTplNotice">전체 안내 문구</label><textarea id="sTplNotice" data-set="tplNotice"></textarea></div>
+ </div>
+
+ <div class="card sec">
+  <h3>보안 · 학생 보호</h3>
+  <div class="row"><button class="btn sm sub" data-act="setPin">관리 비밀번호 바꾸기</button><span class="mut" style="font-size:14px" id="pinState"></span></div>
+  <div class="fld" style="margin-top:12px"><label for="sAuto">관리 모드 자동 잠금(분)</label><input id="sAuto" data-set="adminTimeout" type="number" min="1" max="60" inputmode="numeric"></div>
+  <p class="note">학생이 문자·사진 앱을 열지 못하게 하려면 홈 화면에서 그 앱을 길게 눌러 <b>Face ID 필요</b>를 켜세요(iOS 18 이상). 메시지 앱을 잠갔을 때도 출결 문자가 문자창 없이 나가는지 꼭 한 번 시험해 보세요. 사용법 유도(화면 고정)는 단축어로 넘어가는 것까지 막을 수 있어 이 앱과 함께 쓰기 어렵습니다.</p>
+ </div>
+
+ <div class="card sec">
+  <h3>데이터</h3>
+  <p class="note" style="margin-top:0">기록은 이 아이폰의 앱 안에만 저장됩니다. 홈 화면의 앱 아이콘을 지우면 기록도 지워지니 한 달에 한 번 백업하세요.</p>
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-act="backup">백업 파일 저장</button><button class="btn sm sub" data-act="restore">백업에서 복원</button><button class="btn sm danger" data-act="wipe">모두 지우기</button></div>
+  <input type="file" id="restoreFile" accept=".json,application/json" class="hide">
+  <p class="note" id="lastBackup"></p>
+ </div>
+ <p class="mut" style="text-align:center;font-size:13px">학원 출결 앱 · <span id="ver"></span></p>
+</section>
+
+<!-- ============ 하단 탭(관리 모드) ============ -->
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + var(--sb))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);min-height:48px;justify-content:center;border-radius:12px}
+.tabs button.on{color:var(--pri3)}
+</style>
+<nav class="tabs hide" id="tabs" aria-label="관리 메뉴">
+ <button data-act="tab" data-v="kiosk" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>출석</button>
+ <button data-act="tab" data-v="log"><svg class="i" viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9v10h14V9zm2 2h4v3H7zm6 0h4v3h-4zm-6 5h4v2H7z"/></svg>기록</button>
+ <button data-act="tab" data-v="students"><svg class="i" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-3.9 0-7 1.8-7 4.5V20h14v-2.5C16 14.8 12.9 13 9 13zm8 .1c2.6.4 5 1.7 5 4.4V20h-4v-2.5c0-1.7-.4-3.1-1-4.4z"/></svg>학생</button>
+ <button data-act="tab" data-v="pay"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 3v2h16V8zm0 5v4h16v-4zm2 1h5v2H6z"/></svg>수납</button>
+ <button data-act="tab" data-v="settings"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>설정</button>
+</nav>
+
+<!-- ============ 오버레이 · 모달 · 토스트 ============ -->
+<style>
+.ov{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;background:var(--in);opacity:0;pointer-events:none;transition:opacity .15s}
+.ov.show{opacity:1;pointer-events:auto}
+.ov.out{background:#3a4556}.ov.warn{background:var(--warn)}.ov.send{background:var(--pri)}
+.ov .big{font-size:clamp(40px,12vw,72px);font-weight:900;line-height:1.05;letter-spacing:-1px}
+.ov .tp{font-size:clamp(28px,8vw,46px);font-weight:800;margin-top:6px}
+.ov .sub{font-size:18px;opacity:.92;margin-top:16px;max-width:22em}
+.ov .ck{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;margin-bottom:18px}
+.ov .ck svg{width:48px;height:48px;fill:#fff}
+.ov .acts{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+.ov .acts .btn{background:#fff;color:#111}
+.mb{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.md{width:min(560px,100%);max-height:calc(100% - 24px);overflow:auto;background:var(--card);border-radius:22px;padding:18px 18px calc(16px + var(--sb));box-shadow:0 20px 60px rgba(0,0,0,.3)}
+@media (min-width:700px){.mb{align-items:center}}
+.md h3{font-size:20px;margin-bottom:6px}
+.md .acts{display:flex;gap:8px;margin-top:16px}
+.md .acts .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(120px + var(--sb));translate:-50% 0;z-index:70;background:#1b1f26;color:#fff;border-radius:14px;padding:12px 16px;font-size:15.5px;max-width:min(92vw,520px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.pad button{min-height:64px;border-radius:18px;background:var(--bg);font-size:26px;font-weight:700}
+.dots{display:flex;justify-content:center;gap:14px;margin:10px 0 2px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mut)}
+.dots i.f{background:var(--ink);border-color:var(--ink)}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{display:inline-flex}
+.days input{display:none}
+.days span{min-width:44px;min-height:40px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);font-weight:700}
+.days input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.prev{border:1px solid var(--line);border-radius:12px;padding:8px 10px;max-height:220px;overflow:auto;font-size:14.5px;margin-top:8px}
+.prev div{padding:3px 0;border-bottom:1px dashed var(--line)}.prev div:last-child{border:0}
+.err{color:var(--warn);font-size:14px}
+</style>
+<div class="ov" id="ov" aria-live="assertive"></div>
+<div class="mb hide" id="mb"><div class="md" role="dialog" aria-modal="true" id="md"></div></div>
+<div class="toast hide" id="toast" role="status"></div>
+</div>
+
+<script>
+{
+'use strict';
+const VERSION = '1.0.0';
+/* ---------- 저장 ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('cg.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('cg.' + k, JSON.stringify(v)); return true; } catch (e) { toast('저장하지 못했습니다. 저장 공간을 확인하고 백업 후 오래된 기록을 정리해 주세요.'); return false; } },
+  del(k) { try { localStorage.removeItem('cg.' + k); } catch (e) {} },
+  keys(p) { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('cg.' + p) === 0) o.push(k.slice(3)); } } catch (e) {} return o; }
+};
+const DEF = {
+  academy: '차수학', dup: 3, confirm: false, wake: true, sms: true, back: true, shortcut: '출결문자', helperOk: false, noticeDone: false,
+  tplIn: '[{학원명}] {이름} 학생이 {시각}에 등원했습니다.',
+  tplOut: '[{학원명}] {이름} 학생이 {시각}에 하원했습니다.',
+  tplFee: '[{학원명}] {이름} 학생 {월}월 수강료 {금액}원 안내드립니다.',
+  tplNotice: '[{학원명}] 앞으로 등·하원 시 이 번호로 출결 문자를 보내드립니다.',
+  pin: '0000', pinSet: false, adminTimeout: 5, view: 'today', lastBackup: 0, bannerOff: false
+};
+let S = Object.assign({}, DEF, LS.get('settings', {}));
+let students = LS.get('students', []);
+let classes = LS.get('classes', []);
+const saveS = () => LS.set('settings', S);
+const saveStu = () => LS.set('students', students);
+const saveCls = () => LS.set('classes', classes);
+
+/* ---------- 도구 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const NOW = () => (window.__fakeNow ? new Date(window.__fakeNow) : new Date());
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const ymOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1);
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const won = n => (Number(n) || 0).toLocaleString('ko-KR');
+const COLORS = ['#2f7cf6', '#10a37f', '#f59e0b', '#a259ff', '#14b8c4', '#ef4b85', '#e4572e', '#6b7a8f'];
+const clsColor = name => { const i = classes.findIndex(c => c.name === name); return i < 0 ? '#9aa4b2' : COLORS[i % COLORS.length]; };
+function parseDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); }
+function phone(raw) {
+  const d = String(raw || '').replace(/\D/g, '');
+  if (!/^01[016789]\d{7,8}$/.test(d)) return null;
+  return d.length === 11 ? d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7) : d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+}
+function bytes(s) { let b = 0; for (const ch of s) { const c = ch.codePointAt(0); b += c < 128 ? 1 : c > 0xffff ? 4 : 2; } return b; }
+function fill(t, v) { return String(t).replace(/\{(학원명|이름|시각|구분|월|금액)\}/g, (m, k) => k === '학원명' ? S.academy : (v[k] != null ? v[k] : m)); }
+
+/* ---------- 기록 ---------- */
+const recsM = m => LS.get('rec.' + m, []);
+const saveRecsM = (m, a) => LS.set('rec.' + m, a);
+function recsDay(day) { return recsM(day.slice(0, 7)).filter(r => ymd(new Date(r.ts)) === day).sort((a, b) => a.ts - b.ts); }
+function addRec(r) { const m = ymOf(new Date(r.ts)); const a = recsM(m); a.push(r); a.sort((x, y) => x.ts - y.ts); return saveRecsM(m, a); }
+function updRec(m, id, patch) { const a = recsM(m); const r = a.find(x => x.id === id); if (r) { Object.assign(r, patch); saveRecsM(m, a); } }
+function dayState(day) { const map = {}; for (const r of recsDay(day)) { (map[r.sid] = map[r.sid] || { list: [] }).list.push(r); map[r.sid].last = r; } return map; }
+
+/* ---------- 화면 공통 ---------- */
+let toastT;
+function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), ms || 2600); }
+let ovT;
+const ICK = '<div class="ck"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg></div>';
+function overlay(kind, html, ms) {
+  const o = $('#ov'); o.className = 'ov show ' + (kind || ''); o.innerHTML = html;
+  clearTimeout(ovT); if (ms) ovT = setTimeout(hideOverlay, ms);
+}
+function hideOverlay() { const o = $('#ov'); o.className = 'ov'; }
+let mOnClose = null;
+function modal(html, onClose) { $('#md').innerHTML = html; $('#mb').classList.remove('hide'); mOnClose = onClose || null; const f = $('#md').querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 50); }
+function closeModal() { $('#mb').classList.add('hide'); $('#md').innerHTML = ''; const f = mOnClose; mOnClose = null; if (f) f(); }
+function ask(title, body, okLabel, onOk, danger) {
+  modal(`<h3>${esc(title)}</h3><div class="mut">${body}</div><div class="acts"><button class="btn ghost" data-act="mClose">취소</button><button class="btn ${danger ? 'danger' : ''}" data-act="mOk">${esc(okLabel || '확인')}</button></div>`);
+  okHandler = onOk;
+}
+let okHandler = null;
+
+/* ---------- 출석(키오스크) ---------- */
+let admin = false, busy = false, lastAct = Date.now();
+function todayClasses(d) { const w = d.getDay(); return classes.filter(c => !c.days || !c.days.length || c.days.includes(w)).map(c => c.name); }
+function visibleStudents() {
+  const act = students.filter(s => s.active !== false);
+  const v = S.view;
+  let list = act;
+  if (v === 'today') { const tc = todayClasses(NOW()); if (classes.length) list = act.filter(s => !s.cls || tc.includes(s.cls) || !classes.some(c => c.name === s.cls)); }
+  else if (v !== 'all') list = act.filter(s => s.cls === v);
+  return list.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+function renderChips() {
+  const items = [['today', '오늘'], ['all', '전체']].concat(classes.map(c => [c.name, c.name]));
+  if (!items.some(i => i[0] === S.view)) S.view = 'today';
+  $('#chips').innerHTML = items.map(([v, l]) => `<button class="chip${S.view === v ? ' on' : ''}" data-act="chip" data-v="${esc(v)}">${esc(l)}</button>`).join('');
+}
+function renderKiosk() {
+  const now = NOW(), day = ymd(now);
+  $('#kAcad').textContent = S.academy || '학원';
+  $('#kDate').textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 (${WD[now.getDay()]})`;
+  $('#kClock').textContent = hm(now);
+  renderChips();
+  const ds = dayState(day), list = visibleStudents();
+  let nIn = 0, nOut = 0, nNot = 0;
+  const cards = list.map(s => {
+    const st = ds[s.id], last = st && st.last;
+    let cls = '', tag = '', sub = s.cls || '';
+    if (last && last.type === '등원') { cls = 'in'; nIn++; tag = '등원 ' + hm(new Date(last.ts)); }
+    else if (last && last.type === '하원') { cls = 'out'; nOut++; tag = '하원 ' + hm(new Date(last.ts)); }
+    else nNot++;
+    return `<button class="nm ${cls}" data-act="tap" data-id="${esc(s.id)}">${tag ? `<span class="tg">${esc(tag)}</span>` : `<small>${esc(sub)}</small>`}<b>${esc(s.name)}</b>${tag && sub ? `<small>${esc(sub)}</small>` : '<small>&nbsp;</small>'}</button>`;
+  });
+  $('#grid').innerHTML = cards.length ? cards.join('') : (students.length
+    ? '<div class="empty"><b>이 반에 오늘 학생이 없습니다</b>위에서 ‘전체’를 눌러 보세요.</div>'
+    : '<div class="empty"><b>등록된 학생이 없습니다</b>오른쪽 위 자물쇠를 눌러 관리 모드(처음 비밀번호 0000)에서 학생을 등록하세요.</div>');
+  $('#cIn').textContent = nIn; $('#cOut').textContent = nOut; $('#cNot').textContent = nNot;
+  $('#adminBanner').classList.toggle('hide', !admin);
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  $('#installBanner').classList.toggle('hide', !!standalone || S.bannerOff || PREVIEW);
+  $('#previewBanner').classList.toggle('hide', !PREVIEW);
+  const left = setupItems().filter(i => !i.ok).length;
+  $('#setupBanner').classList.toggle('hide', !admin || left === 0);
+  $('#setupText').textContent = `처음 설정이 ${left}개 남았습니다.`;
+}
+function tapStudent(id) {
+  if (busy) return;
+  const s = students.find(x => x.id === id); if (!s) return;
+  const now = NOW(), st = dayState(ymd(now))[id], last = st && st.last;
+  if (last && now.getTime() - last.ts < (Number(S.dup) || 0) * 60000) {
+    overlay('warn', `<div class="big">${esc(s.name)}</div><div class="sub">방금 ${esc(last.type)} 처리되었어요.<br>다시 누르지 않아도 됩니다.</div>`, 2200);
+    return;
+  }
+  const type = last && last.type === '등원' ? '하원' : '등원';
+  const go = () => checkIn(s, type, now);
+  if (S.confirm) ask(s.name, `<span style="font-size:20px;color:var(--ink);font-weight:800">${type}</span> 처리할까요?`, type + ' 처리', go);
+  else go();
+}
+function checkIn(s, type, now) {
+  const phones = s.sms === false ? [] : (s.phones || []).filter(Boolean);
+  const will = S.sms && phones.length > 0;
+  const rec = { id: uid(), sid: s.id, name: s.name, cls: s.cls || '', type, ts: now.getTime(), sms: will ? 'req' : (S.sms ? 'nophone' : 'off') };
+  if (!addRec(rec)) return;
+  renderKiosk();
+  const head = `<div class="big">${esc(s.name)}</div><div class="tp">${type} ${hm(now)}</div>`;
+  if (!will) { overlay(type === '등원' ? '' : 'out', ICK + head + `<div class="sub">${S.sms ? '보호자 번호가 없어 기록만 했습니다.' : '기록했습니다.'}</div>`, 1800); return; }
+  const body = fill(type === '등원' ? S.tplIn : S.tplOut, { 이름: s.name, 시각: hm(now), 구분: type });
+  sendSms(phones.map(p => ({ to: p, body })), `${s.name} ${type}`, type === '등원' ? 'in' : 'out', head);
+}
+
+/* ---------- 문자: 단축어 호출 ---------- */
+let sendTimer = null, wentAway = false;
+function backURL() { return 'webapp://' + location.host + location.pathname; }
+const PREVIEW = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (PREVIEW && !window.__openURL) window.__openURL = () => setTimeout(() => { wentAway = true; onReturn(); }, 1300);
+if (PREVIEW && !students.length && LS.get('demo', null) === null) {
+  classes = [{ name: '초등A', days: [] }, { name: '초등B', days: [] }];
+  students = ['홍길동', '김민지', '이서준', '박하은', '최도윤', '정지우', '강시우', '윤서아'].map((n, i) => ({ id: 'demo' + i, name: n, cls: i % 2 ? '초등B' : '초등A', phones: ['010-0000-000' + (i + 1)], fee: 180000, memo: '', sms: true, active: true }));
+  LS.set('classes', classes); LS.set('students', students); LS.set('demo', 1);
+}
+window.__openURL = window.__openURL || (u => { location.href = u; });
+function shortcutURL(msgs) {
+  const p = { msgs };
+  if (S.back) p.back = backURL();
+  return 'shortcuts://run-shortcut?name=' + encodeURIComponent(S.shortcut || '출결문자') + '&input=text&text=' + encodeURIComponent(JSON.stringify(p));
+}
+function sendSms(msgs, label, kind, head) {
+  if (!msgs.length) { toast('보낼 번호가 없습니다.'); return; }
+  const url = shortcutURL(msgs);
+  LS.set('pending', { at: Date.now(), label, n: msgs.length, url });
+  busy = true; wentAway = false;
+  overlay(kind || 'send', (head || `<div class="tp">${esc(label)}</div>`) + `<div class="sub">보호자 문자 ${msgs.length}건을 보내는 중입니다.<br>확인 창이 뜨면 ‘열기’를 눌러 주세요.</div>`);
+  setTimeout(() => window.__openURL(url), 450);
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(() => {
+    if (wentAway || !LS.get('pending', null)) return;
+    overlay('warn', `<div class="tp">단축어가 열리지 않았어요</div><div class="sub">‘${esc(S.shortcut)}’ 단축어가 있는지, 이름이 같은지 확인해 주세요. 기록은 이미 저장됐습니다.</div><div class="acts"><button class="btn" data-act="retrySend">다시 보내기</button><button class="btn" data-act="cancelSend">닫기</button></div>`);
+  }, 9000);
+}
+function onReturn(boot) {
+  if (document.visibilityState === 'hidden') { wentAway = true; return; }
+  const p = LS.get('pending', null);
+  if (!p) return;
+  if (boot !== true && !wentAway) return;
+  LS.del('pending'); busy = false; clearTimeout(sendTimer);
+  if (Date.now() - p.at < 5 * 60000) overlay('', ICK + `<div class="tp">${esc(p.label)}</div><div class="sub">보호자 문자 ${p.n}건을 보냈습니다.</div>`, 1900);
+  else hideOverlay();
+  renderAll();
+}
+document.addEventListener('visibilitychange', onReturn);
+window.addEventListener('pageshow', onReturn);
+
+/* ---------- 관리 모드 · 비밀번호 ---------- */
+let pinBuf = '', pinMode = 'enter', pinNew = '';
+function pinPad(title, sub) {
+  modal(`<h3 style="text-align:center">${esc(title)}</h3><p class="mut" style="text-align:center;margin:0">${esc(sub || '')}</p><div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div><p class="err" id="pinErr" style="text-align:center;min-height:1.4em;margin:4px 0 0"></p>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-act="pin" data-k="${n}">${n}</button>`).join('')}<button data-act="mClose" style="font-size:17px">취소</button><button data-act="pin" data-k="0">0</button><button data-act="pinDel" style="font-size:17px">지움</button></div>`);
+  pinBuf = ''; drawDots();
+}
+function drawDots() { const d = $('#pinDots'); if (d) d.innerHTML = [0,1,2,3].map(i => `<i class="${i < pinBuf.length ? 'f' : ''}"></i>`).join(''); }
+function pinKey(k) {
+  if (pinBuf.length >= 4) return;
+  pinBuf += k; drawDots();
+  if (pinBuf.length < 4) return;
+  const v = pinBuf;
+  setTimeout(() => {
+    if (pinMode === 'enter') {
+      if (v === String(S.pin)) { closeModal(); enterAdmin(); }
+      else { pinBuf = ''; drawDots(); $('#pinErr').textContent = '비밀번호가 다릅니다'; }
+    } else if (pinMode === 'new1') { pinNew = v; pinMode = 'new2'; pinPad('새 비밀번호 확인', '한 번 더 눌러 주세요'); }
+    else if (pinMode === 'new2') {
+      if (v === pinNew) { S.pin = v; S.pinSet = true; saveS(); closeModal(); toast('관리 비밀번호를 바꿨습니다.'); renderAll(); }
+      else { pinMode = 'new1'; pinPad('새 비밀번호', '두 번이 달라요. 다시 정해 주세요'); }
+    }
+  }, 120);
+}
+function askAdmin() { pinMode = 'enter'; pinPad('관리 모드', S.pinSet ? '관리 비밀번호 4자리' : '처음 비밀번호는 0000 입니다'); }
+function enterAdmin() { admin = true; lastAct = Date.now(); document.body.classList.add('admin'); $('#tabs').classList.remove('hide'); $('#lockBtn').classList.add('on'); $('#lockBtn').setAttribute('aria-label', '키오스크로 잠그기'); renderAll(); if (!S.pinSet) toast('설정 → 보안에서 관리 비밀번호를 바꿔 주세요.', 3500); }
+function exitAdmin() { admin = false; document.body.classList.remove('admin'); $('#tabs').classList.add('hide'); $('#lockBtn').classList.remove('on'); $('#lockBtn').setAttribute('aria-label', '관리 모드'); showTab('kiosk'); }
+let curTab = 'kiosk';
+function showTab(t) {
+  curTab = t;
+  ['kiosk', 'log', 'students', 'pay', 'settings'].forEach(v => $('#v-' + v).classList.toggle('hide', v !== t));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  window.scrollTo(0, 0);
+  renderAll();
+}
+setInterval(() => {
+  if (admin && Date.now() - lastAct > (Number(S.adminTimeout) || 5) * 60000) exitAdmin();
+  if (curTab === 'kiosk') { const n = NOW(); $('#kClock').textContent = hm(n); }
+}, 15000);
+['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { lastAct = Date.now(); }, true));
+
+/* ---------- 기록 화면 ---------- */
+let logDay = ymd(NOW()), logMode = 'day', monCur = ymOf(NOW());
+const SMS_LBL = { req: ['문자 요청', 'p-in'], nophone: ['번호 없음', 'p-w'], off: ['문자 끔', 'p-out'], manual: ['직접 추가', 'p-out'] };
+function renderLog() {
+  $('#lmDay').classList.toggle('on', logMode === 'day'); $('#lmMonth').classList.toggle('on', logMode === 'month');
+  $('#logDay').classList.toggle('hide', logMode !== 'day'); $('#logMonth').classList.toggle('hide', logMode !== 'month');
+  if (logMode === 'day') {
+    $('#logDate').value = logDay;
+    const rs = recsDay(logDay);
+    $('#lsIn').textContent = rs.filter(r => r.type === '등원').length;
+    $('#lsOut').textContent = rs.filter(r => r.type === '하원').length;
+    $('#lsSms').textContent = rs.filter(r => r.sms === 'req').length;
+    $('#logList').innerHTML = rs.length ? rs.slice().reverse().map(r => {
+      const [l, c] = SMS_LBL[r.sms] || ['', ''];
+      const st = students.find(s => s.id === r.sid);
+      const canResend = st && (st.phones || []).length && r.sms !== 'manual';
+      return `<div class="li"><span class="tm">${hm(new Date(r.ts))}</span><span class="nmx"><b>${esc(r.name)} <span class="pill ${r.type === '등원' ? 'p-in' : 'p-out'}">${r.type}</span></b><small>${esc(r.cls || '반 없음')} · <span class="pill ${c}" style="margin:0">${l}</span></small></span><span class="row" style="gap:6px">${canResend ? `<button class="btn sm sub" data-act="resend" data-id="${esc(r.id)}">재발송</button>` : ''}<button class="btn sm danger" data-act="logDel" data-id="${esc(r.id)}" aria-label="삭제">삭제</button></span></div>`;
+    }).join('') : '<div class="empty" style="padding:28px"><b>기록이 없습니다</b>학생이 이름을 누르면 여기에 쌓입니다.</div>';
+  } else {
+    const [y, m] = monCur.split('-').map(Number);
+    $('#monLbl').textContent = `${y}년 ${m}월`;
+    const rs = recsM(monCur);
+    const days = new Set(rs.map(r => ymd(new Date(r.ts))));
+    const per = {};
+    for (const s of students) per[s.id] = { s, days: new Set(), ins: 0, dur: 0, pairs: 0, last: 0 };
+    const open = {};
+    for (const r of rs.slice().sort((a, b) => a.ts - b.ts)) {
+      const p = per[r.sid] || (per[r.sid] = { s: { name: r.name, cls: r.cls }, days: new Set(), ins: 0, dur: 0, pairs: 0, last: 0 });
+      if (r.type === '등원') { p.ins++; p.days.add(ymd(new Date(r.ts))); p.last = Math.max(p.last, r.ts); open[r.sid] = r.ts; }
+      else if (open[r.sid] && ymd(new Date(open[r.sid])) === ymd(new Date(r.ts))) { p.dur += r.ts - open[r.sid]; p.pairs++; open[r.sid] = 0; }
+    }
+    const rows = Object.values(per).filter(p => p.ins || (p.s.active !== false && students.includes(p.s))).sort((a, b) => b.days.size - a.days.size || a.s.name.localeCompare(b.s.name, 'ko'));
+    const totalIn = rows.reduce((a, p) => a + p.ins, 0);
+    const pairs = rows.reduce((a, p) => a + p.pairs, 0), dur = rows.reduce((a, p) => a + p.dur, 0);
+    $('#msDays').textContent = days.size; $('#msIn').textContent = totalIn;
+    $('#msAvg').textContent = pairs ? Math.round(dur / pairs / 60000) + '분' : '-';
+    const max = Math.max(1, ...rows.map(p => p.days.size));
+    $('#monTbl').innerHTML = '<thead><tr><th>이름</th><th>출석일</th><th class="n">평균 수업</th><th class="n">마지막 등원</th></tr></thead><tbody>' + (rows.length ? rows.map(p => `<tr><td><b>${esc(p.s.name)}</b><br><small class="mut">${esc(p.s.cls || '')}</small></td><td>${p.days.size}일<div class="bar"><i style="width:${p.days.size / max * 100}%"></i></div></td><td class="n">${p.pairs ? Math.round(p.dur / p.pairs / 60000) + '분' : '-'}</td><td class="n">${p.last ? (new Date(p.last).getMonth() + 1) + '/' + new Date(p.last).getDate() : '-'}</td></tr>`).join('') : '<tr><td colspan="4" class="mut">학생이 없습니다</td></tr>') + '</tbody>';
+  }
+}
+function shiftDay(n) { const d = parseDate(logDay); d.setDate(d.getDate() + n); logDay = ymd(d); renderLog(); }
+function shiftMon(cur, n) { const d = parseDate(cur + '-01'); d.setMonth(d.getMonth() + n); return ymOf(d); }
+function addManual() {
+  const opts = students.filter(s => s.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(s => `<option value="${esc(s.id)}">${esc(s.name)}${s.cls ? ' · ' + esc(s.cls) : ''}</option>`).join('');
+  if (!opts) { toast('먼저 학생을 등록해 주세요.'); return; }
+  const n = NOW();
+  modal(`<h3>기록 직접 추가</h3><p class="mut" style="margin-top:0">하원을 깜빡한 경우 등에 씁니다. 문자는 보내지 않습니다.</p>
+  <div class="fld"><label for="maS">학생</label><select id="maS">${opts}</select></div>
+  <div class="row"><div class="fld sp"><label for="maT">구분</label><select id="maT"><option>등원</option><option>하원</option></select></div><div class="fld sp"><label for="maH">시각</label><input id="maH" type="time" value="${hm(n)}"></div></div>
+  <div class="acts"><button class="btn ghost" data-act="mClose">취소</button><button class="btn" data-act="maSave">추가</button></div>`);
+}
+function saveManual() {
+  const s = students.find(x => x.id === $('#maS').value); if (!s) return;
+  const [h, mi] = ($('#maH').value || '00:00').split(':').map(Number);
+  const d = parseDate(logDay); d.setHours(h, mi, 0, 0);
+  addRec({ id: uid(), sid: s.id, name: s.name, cls: s.cls || '', type: $('#maT').value, ts: d.getTime(), sms: 'manual' });
+  closeModal(); renderAll(); toast('기록을 추가했습니다.');
+}
+function csvMonth(m) {
+  const q = v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const lines = [['날짜', '시각', '이름', '반', '구분', '문자'].join(',')];
+  for (const r of recsM(m).slice().sort((a, b) => a.ts - b.ts)) { const d = new Date(r.ts); lines.push([ymd(d), hm(d), r.name, r.cls, r.type, (SMS_LBL[r.sms] || [''])[0]].map(q).join(',')); }
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+async function saveFile(name, text, type) {
+  if (window.__saveFile) return window.__saveFile(name, text, type);
+  if (PREVIEW) { toast('미리보기에서는 파일을 저장할 수 없습니다. 홈 화면에 설치한 앱에서 해 주세요.', 3500); return; }
+  const blob = new Blob([text], { type });
+  try {
+    const file = new File([blob], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* ---------- 학생 화면 ---------- */
+function renderStudents() {
+  $('#clsList').innerHTML = classes.map((c, i) => `<button class="clsb" data-act="clsEdit" data-i="${i}"><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>${esc(c.name)} <span class="mut">${c.days && c.days.length ? c.days.slice().sort().map(d => WD[d]).join('') : '매일'}</span></button>`).join('') + '<button class="clsb" data-act="clsEdit" data-i="-1">+ 반 추가</button>';
+  const q = ($('#stuSearch').value || '').trim();
+  const list = students.slice().sort((a, b) => (a.active === false) - (b.active === false) || a.name.localeCompare(b.name, 'ko')).filter(s => !q || (s.name + ' ' + (s.cls || '') + ' ' + (s.phones || []).join(' ')).includes(q));
+  $('#stuCount').textContent = `재원 ${students.filter(s => s.active !== false).length}명`;
+  $('#stuList').innerHTML = list.length ? list.map(s => `<button class="stu${s.active === false ? ' off' : ''}" data-act="stuEdit" data-id="${esc(s.id)}"><span><b>${esc(s.name)}</b> ${s.cls ? `<span class="pill" style="background:${clsColor(s.cls)}22;color:${clsColor(s.cls)}">${esc(s.cls)}</span>` : ''}${s.active === false ? '<span class="pill p-out">퇴원</span>' : ''}<small>${(s.phones || []).length ? esc(s.phones.join(' · ')) : '<span style="color:var(--warn)">보호자 번호 없음</span>'}${s.sms === false ? ' · 문자 안 받음' : ''}</small></span><span class="mut">${s.fee ? won(s.fee) + '원' : ''} ›</span></button>`).join('') : `<div class="empty"><b>${q ? '검색 결과가 없습니다' : '학생을 등록해 주세요'}</b>${q ? '' : '‘엑셀 붙여넣기’로 한 번에 넣을 수 있습니다.'}</div>`;
+}
+function stuForm(s) {
+  const isNew = !s; s = s || { name: '', cls: '', phones: [], fee: '', memo: '', sms: true, active: true };
+  const ph = (s.phones || []).concat(['', '', '']).slice(0, 3);
+  modal(`<h3>${isNew ? '학생 추가' : '학생 정보'}</h3>
+  <div class="fld"><label for="fN">이름</label><input id="fN" value="${esc(s.name)}" maxlength="20" ${isNew ? 'autofocus' : ''}></div>
+  <div class="fld"><label for="fC">반</label><input id="fC" list="clsDl" value="${esc(s.cls || '')}" maxlength="20" placeholder="예: 초등A"><datalist id="clsDl">${classes.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></div>
+  ${ph.map((p, i) => `<div class="fld"><label for="fP${i}">보호자 번호 ${i + 1}${i ? ' (선택)' : ''}</label><input id="fP${i}" type="tel" inputmode="tel" value="${esc(p)}" placeholder="010-0000-0000"></div>`).join('')}
+  <div class="fld"><label for="fF">월 수강료(원, 선택)</label><input id="fF" type="number" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="예: 180000"></div>
+  <div class="fld"><label for="fM">메모</label><input id="fM" value="${esc(s.memo || '')}" maxlength="80"></div>
+  <div class="tog"><span>보호자 문자 받기</span><input type="checkbox" class="sw" id="fS" ${s.sms !== false ? 'checked' : ''} aria-label="문자 받기"></div>
+  <div class="tog"><span>재원 중<small>끄면 출석 화면과 수납에서 빠집니다(기록은 유지)</small></span><input type="checkbox" class="sw" id="fA" ${s.active !== false ? 'checked' : ''} aria-label="재원 중"></div>
+  <p class="err" id="fErr"></p>
+  <div class="acts">${isNew ? '' : `<button class="btn danger" data-act="stuDel" data-id="${esc(s.id)}">삭제</button>`}<button class="btn ghost" data-act="mClose">취소</button><button class="btn" data-act="stuSave" data-id="${isNew ? '' : esc(s.id)}">저장</button></div>`);
+}
+function stuSave(id) {
+  const name = $('#fN').value.trim(); const err = $('#fErr');
+  if (!name) { err.textContent = '이름을 넣어 주세요.'; return; }
+  if (students.some(s => s.name === name && s.id !== id)) { err.textContent = '같은 이름이 있습니다. 홍길동2처럼 구분해 주세요.'; return; }
+  const phones = []; for (let i = 0; i < 3; i++) { const raw = $('#fP' + i).value.trim(); if (!raw) continue; const p = phone(raw); if (!p) { err.textContent = `보호자 번호 ${i + 1}이 휴대폰 번호 형식이 아닙니다.`; return; } if (!phones.includes(p)) phones.push(p); }
+  const cls = $('#fC').value.trim();
+  const data = { name, cls, phones, fee: Number($('#fF').value) || 0, memo: $('#fM').value.trim(), sms: $('#fS').checked, active: $('#fA').checked };
+  if (id) Object.assign(students.find(s => s.id === id), data); else students.push(Object.assign({ id: uid() }, data));
+  if (cls && !classes.some(c => c.name === cls)) { classes.push({ name: cls, days: [] }); saveCls(); }
+  saveStu(); closeModal(); renderAll(); toast('저장했습니다.');
+}
+function parseImport(text) {
+  const out = [], errs = [];
+  text.replace(/\r/g, '').split('\n').forEach((line, i) => {
+    const cells = (line.includes('\t') ? line.split('\t') : line.split(',')).map(c => c.trim());
+    if (!cells.some(Boolean)) return;
+    const name = cells[0];
+    if (i === 0 && /^(이름|학생|학생이름|학생 이름|name)$/i.test(name)) return;
+    if (!name) return;
+    const r = { name, phones: [], cls: '', fee: 0 };
+    for (const c of cells.slice(1)) {
+      if (!c) continue;
+      const d = c.replace(/\D/g, '');
+      if (d.length >= 9 && /^01/.test(d)) { const p = phone(c); if (p) { if (!r.phones.includes(p)) r.phones.push(p); } else errs.push(`${i + 1}번째 줄 ${name}: 번호 형식 확인 (${c})`); }
+      else if (/^[\d,]+원?$/.test(c) && d.length >= 4) r.fee = Number(d);
+      else if (!r.cls) r.cls = c;
+    }
+    out.push(r);
+  });
+  return { out, errs };
+}
+function importForm() {
+  modal(`<h3>엑셀에서 붙여넣기</h3><p class="mut" style="margin-top:0">한 줄에 한 명. <b>이름</b> 다음 칸에 반, 보호자 번호(최대 3개), 수강료를 순서 상관없이 넣어도 됩니다. 같은 이름이 있으면 정보를 덮어씁니다.</p>
+  <div class="fld"><textarea id="impT" style="min-height:150px;font-family:ui-monospace,Menlo,monospace" placeholder="이름&#9;반&#9;보호자1&#9;보호자2&#9;수강료&#10;홍길동&#9;초등A&#9;010-1234-5678&#9;&#9;180000"></textarea></div>
+  <div class="prev" id="impP"><span class="mut">붙여넣으면 미리보기가 나옵니다.</span></div>
+  <div class="acts"><button class="btn ghost" data-act="mClose">취소</button><button class="btn" data-act="impSave" id="impBtn" disabled>등록</button></div>`);
+  $('#impT').addEventListener('input', () => {
+    const { out, errs } = parseImport($('#impT').value);
+    $('#impP').innerHTML = (out.length ? out.map(r => `<div><b>${esc(r.name)}</b> ${esc(r.cls)} · ${r.phones.length ? esc(r.phones.join(', ')) : '<span class="err">번호 없음</span>'}${r.fee ? ' · ' + won(r.fee) + '원' : ''}${students.some(s => s.name === r.name) ? ' <span class="pill p-out">덮어씀</span>' : ''}</div>`).join('') : '<span class="mut">인식된 학생이 없습니다.</span>') + errs.map(e => `<div class="err">${esc(e)}</div>`).join('');
+    $('#impBtn').disabled = !out.length; $('#impBtn').textContent = out.length ? `${out.length}명 등록` : '등록';
+  });
+}
+function importSave() {
+  const { out } = parseImport($('#impT').value); let add = 0, upd = 0;
+  for (const r of out) {
+    const ex = students.find(s => s.name === r.name);
+    if (ex) { if (r.phones.length) ex.phones = r.phones; if (r.cls) ex.cls = r.cls; if (r.fee) ex.fee = r.fee; upd++; }
+    else { students.push({ id: uid(), name: r.name, cls: r.cls, phones: r.phones, fee: r.fee, memo: '', sms: true, active: true }); add++; }
+    if (r.cls && !classes.some(c => c.name === r.cls)) classes.push({ name: r.cls, days: [] });
+  }
+  saveStu(); saveCls(); closeModal(); renderAll(); toast(`새로 ${add}명, 수정 ${upd}명`);
+}
+function clsForm(i) {
+  const c = i >= 0 ? classes[i] : { name: '', days: [] };
+  modal(`<h3>${i >= 0 ? '반 수정' : '반 추가'}</h3><div class="fld"><label for="cN">반 이름</label><input id="cN" value="${esc(c.name)}" maxlength="20" ${i < 0 ? 'autofocus' : ''}></div>
+  <div class="fld"><span class="lb">수업 요일 (아무것도 안 고르면 매일)</span><div class="days">${[1,2,3,4,5,6,0].map(d => `<label><input type="checkbox" value="${d}" ${c.days && c.days.includes(d) ? 'checked' : ''}><span>${WD[d]}</span></label>`).join('')}</div></div>
+  <p class="err" id="cErr"></p>
+  <div class="acts">${i >= 0 ? `<button class="btn danger" data-act="clsDel" data-i="${i}">삭제</button>` : ''}<button class="btn ghost" data-act="mClose">취소</button><button class="btn" data-act="clsSave" data-i="${i}">저장</button></div>`);
+}
+function clsSave(i) {
+  const name = $('#cN').value.trim(); if (!name) { $('#cErr').textContent = '반 이름을 넣어 주세요.'; return; }
+  if (classes.some((c, j) => c.name === name && j !== i)) { $('#cErr').textContent = '같은 이름의 반이 있습니다.'; return; }
+  const days = [...document.querySelectorAll('.days input:checked')].map(x => Number(x.value));
+  if (i >= 0) { const old = classes[i].name; classes[i] = { name, days }; if (old !== name) { students.forEach(s => { if (s.cls === old) s.cls = name; }); if (S.view === old) S.view = name; saveStu(); saveS(); } }
+  else classes.push({ name, days });
+  saveCls(); closeModal(); renderAll();
+}
+
+/* ---------- 수납 ---------- */
+let payCur = ymOf(NOW());
+const payM = m => LS.get('pay.' + m, {});
+function renderPay() {
+  const [y, m] = payCur.split('-').map(Number);
+  $('#payLbl').textContent = `${y}년 ${m}월`;
+  const pm = payM(payCur);
+  const list = students.filter(s => s.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  let paid = 0, un = 0, amt = 0;
+  $('#payList').innerHTML = list.length ? list.map(s => {
+    const p = pm[s.id];
+    if (p) paid++; else if (s.fee) { un++; amt += s.fee; } else un++;
+    return `<div class="li"><span class="tm" style="font-size:15px;min-width:0">${p ? '<span class="pill p-in" style="margin:0">납부</span>' : '<span class="pill p-w" style="margin:0">미납</span>'}</span><span class="nmx"><b>${esc(s.name)}</b><small>${esc(s.cls || '')}${s.fee ? ' · ' + won(p ? p.a : s.fee) + '원' : ' · 수강료 미입력'}${p ? ' · ' + esc(p.d.slice(5).replace('-', '/')) + ' 납부' : ''}</small></span><button class="btn sm ${p ? 'ghost' : ''}" data-act="payToggle" data-id="${esc(s.id)}">${p ? '취소' : '납부'}</button></div>`;
+  }).join('') : '<div class="empty"><b>학생이 없습니다</b></div>';
+  $('#psPaid').textContent = paid; $('#psUnpaid').textContent = un; $('#psAmt').textContent = won(amt);
+}
+function payToggle(id) {
+  const pm = payM(payCur), s = students.find(x => x.id === id); if (!s) return;
+  if (pm[id]) { ask('납부 취소', `${esc(s.name)} 학생의 ${Number(payCur.slice(5))}월 납부 기록을 지울까요?`, '지우기', () => { delete pm[id]; LS.set('pay.' + payCur, pm); renderPay(); }, true); return; }
+  pm[id] = { d: ymd(NOW()), a: s.fee || 0 }; LS.set('pay.' + payCur, pm); renderPay();
+}
+function payRemind() {
+  const pm = payM(payCur), mon = Number(payCur.slice(5));
+  const targets = students.filter(s => s.active !== false && !pm[s.id] && s.fee && s.sms !== false && (s.phones || []).length);
+  if (!targets.length) { toast('안내할 미납 학생이 없습니다(수강료·번호가 있는 미납 학생만 보냅니다).'); return; }
+  const msgs = []; targets.forEach(s => s.phones.forEach(p => msgs.push({ to: p, body: fill(S.tplFee, { 이름: s.name, 월: mon, 금액: won(s.fee) }) })));
+  ask('미납 안내 문자', `<div class="prev">${targets.map(s => `<div><b>${esc(s.name)}</b> · ${won(s.fee)}원 · ${esc(s.phones.join(', '))}</div>`).join('')}</div><p style="margin:8px 0 0">예시: ${esc(msgs[0].body)}</p>`, `${msgs.length}건 보내기`, () => sendSms(msgs, `${mon}월 미납 안내`, ''));
+}
+
+/* ---------- 설정 ---------- */
+function setupItems() {
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  return [
+    { ok: !!standalone, t: '홈 화면에 앱 설치 (Safari 공유 → 홈 화면에 추가)' },
+    { ok: students.length > 0, t: '학생 등록 (학생 → 엑셀 붙여넣기)' },
+    { ok: !!S.helperOk, t: '문자 단축어 만들고 테스트 문자 확인' },
+    { ok: !!S.noticeDone, t: '전체 보호자 안내 문자로 ‘항상 허용’ 미리 승인' },
+    { ok: !!S.pinSet, t: '관리 비밀번호 바꾸기 (처음 0000)' }
+  ];
+}
+const HELPER = [
+  ['입력에서 사전 가져오기', '입력: <span class="v">단축어 입력</span>'],
+  ['변수 설정', '변수 이름 <span class="k">데이터</span><button class="cpy" data-act="copy" data-copy="데이터">복사</button>, 입력: 바로 위 <span class="v">사전</span>'],
+  ['사전 값 가져오기', '키 <span class="k">msgs</span><button class="cpy" data-act="copy" data-copy="msgs">복사</button>, 사전: <span class="v">데이터</span>'],
+  ['각각 반복', '목록: 바로 위 <span class="v">사전 값</span> — ‘반복 종료’가 함께 생깁니다. 아래 4개를 그 안에 넣습니다.'],
+  ['사전 값 가져오기', '키 <span class="k">to</span><button class="cpy" data-act="copy" data-copy="to">복사</button>, 사전: <span class="v">반복 항목</span>', 1],
+  ['변수 설정', '변수 이름 <span class="k">번호</span><button class="cpy" data-act="copy" data-copy="번호">복사</button>', 1],
+  ['사전 값 가져오기', '키 <span class="k">body</span><button class="cpy" data-act="copy" data-copy="body">복사</button>, 사전: <span class="v">반복 항목</span>', 1],
+  ['메시지 보내기', '메시지: 바로 위 <span class="v">사전 값</span>, 수신자: <span class="v">번호</span>, 펼쳐서 <b>실행 시 보기 끔</b> ← 가장 중요', 1],
+  ['(반복 종료 아래) 사전 값 가져오기', '키 <span class="k">back</span><button class="cpy" data-act="copy" data-copy="back">복사</button>, 사전: <span class="v">데이터</span>'],
+  ['만약', '입력: 바로 위 <span class="v">사전 값</span>, 조건: <b>값이 있음</b>'],
+  ['URL 열기', '(만약 안에) URL: <span class="v">사전 값</span> — 보낸 뒤 이 앱으로 돌아오게 합니다']
+];
+function renderSettings() {
+  document.querySelectorAll('[data-set]').forEach(el => { const k = el.dataset.set; if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = S[k] == null ? '' : S[k]; });
+  $('#setupList').innerHTML = setupItems().map(i => `<li class="${i.ok ? 'ok' : ''}"><i>${i.ok ? '✓' : ''}</i>${esc(i.t)}</li>`).join('');
+  $('#helperSteps').innerHTML = HELPER.map(([a, b, ind]) => `<li style="${ind ? 'margin-left:22px' : ''}"><span><b>${a}</b><br><span class="mut">${b}</span></span></li>`).join('');
+  $('#hName').textContent = S.shortcut || '출결문자'; $('#hNameCopy').dataset.copy = S.shortcut || '출결문자';
+  meter('tplIn', '#mIn', '#bIn', { 이름: longestName(), 시각: '14:05' });
+  meter('tplOut', '#mOut', '#bOut', { 이름: longestName(), 시각: '18:30' });
+  meter('tplFee', '#mFee', '#bFee', { 이름: longestName(), 월: 12, 금액: won(Math.max(180000, ...students.map(s => s.fee || 0))) });
+  $('#pinState').textContent = S.pinSet ? '변경됨' : '아직 0000';
+  $('#lastBackup').textContent = S.lastBackup ? `마지막 백업: ${ymd(new Date(S.lastBackup))}` : '아직 백업하지 않았습니다.';
+  $('#ver').textContent = 'v' + VERSION;
+}
+function longestName() { return students.reduce((m, s) => s.name.length > m.length ? s.name : m, '홍길동'); }
+function meter(k, mId, bId, v) {
+  const b = bytes(fill(S[k], v)); const m = $(mId);
+  m.classList.toggle('over', b > 90); m.firstElementChild.style.width = Math.min(100, b / 90 * 100) + '%';
+  $(bId).textContent = (b <= 90 ? '단문(SMS) ' : '장문(LMS) ') + b + '바이트 · 예: ' + fill(S[k], v);
+}
+function testSms() {
+  modal(`<h3>테스트 문자</h3><p class="mut" style="margin-top:0">받을 번호(원장님이나 가족 번호)를 넣으면 단축어로 한 통 보냅니다. 문자창 없이 가고 앱으로 돌아오면 성공입니다.</p>
+  <div class="fld"><label for="tN">받을 번호</label><input id="tN" type="tel" inputmode="tel" placeholder="010-0000-0000" autofocus></div><p class="err" id="tErr"></p>
+  <div class="acts"><button class="btn ghost" data-act="mClose">취소</button><button class="btn" data-act="testGo">보내기</button></div>`);
+}
+function notice() {
+  const set = new Set(); students.filter(s => s.active !== false && s.sms !== false).forEach(s => (s.phones || []).forEach(p => set.add(p)));
+  const nums = [...set];
+  if (!nums.length) { toast('보호자 번호가 있는 학생이 없습니다.'); return; }
+  const body = fill(S.tplNotice, {});
+  ask('전체 보호자 안내 문자', `보호자 번호 <b>${nums.length}개</b>에 아래 문자를 한 번씩 보냅니다. 처음에는 번호마다 ‘허용’ 질문이 뜰 수 있으니 <b>항상 허용</b>을 눌러 주세요.<p style="margin:8px 0 0">${esc(body)}</p>`, `${nums.length}건 보내기`, () => { S.noticeDone = true; saveS(); sendSms(nums.map(p => ({ to: p, body })), '전체 안내', ''); });
+}
+function backup() {
+  const data = { app: 'chulgyeol', version: VERSION, at: new Date().toISOString(), settings: S, students, classes, rec: {}, pay: {} };
+  LS.keys('rec.').forEach(k => data.rec[k.slice(4)] = LS.get(k, []));
+  LS.keys('pay.').forEach(k => data.pay[k.slice(4)] = LS.get(k, {}));
+  S.lastBackup = Date.now(); saveS();
+  saveFile(`출결백업_${ymd(NOW())}.json`, JSON.stringify(data), 'application/json').then(renderSettings);
+}
+function restore(text) {
+  let d; try { d = JSON.parse(text); } catch (e) { toast('백업 파일을 읽지 못했습니다.'); return; }
+  if (!d || d.app !== 'chulgyeol' || !Array.isArray(d.students)) { toast('이 앱의 백업 파일이 아닙니다.'); return; }
+  const nRec = Object.values(d.rec || {}).reduce((a, x) => a + x.length, 0);
+  ask('백업에서 복원', `학생 ${d.students.length}명, 기록 ${nRec}건으로 <b>지금 데이터를 바꿉니다</b>. 계속할까요?`, '복원', () => {
+    LS.keys('rec.').forEach(k => LS.del(k)); LS.keys('pay.').forEach(k => LS.del(k));
+    Object.entries(d.rec || {}).forEach(([m, a]) => LS.set('rec.' + m, a));
+    Object.entries(d.pay || {}).forEach(([m, a]) => LS.set('pay.' + m, a));
+    S = Object.assign({}, DEF, d.settings || {}); students = d.students; classes = d.classes || [];
+    saveS(); saveStu(); saveCls(); renderAll(); toast('복원했습니다.');
+  }, true);
+}
+function wipe() {
+  ask('모두 지우기', '학생, 기록, 수납, 설정을 이 아이폰에서 모두 지웁니다. <b>되돌릴 수 없습니다.</b> 먼저 백업하셨나요?', '모두 지우기', () => {
+    LS.keys('').forEach(k => LS.del(k)); S = Object.assign({}, DEF); students = []; classes = []; renderAll(); exitAdmin(); toast('모두 지웠습니다.');
+  }, true);
+}
+
+/* ---------- 화면 꺼짐 방지 ---------- */
+let wakeLock = null;
+async function keepAwake() {
+  if (!S.wake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try { if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', keepAwake);
+
+/* ---------- 렌더 · 이벤트 ---------- */
+function renderAll() {
+  renderKiosk();
+  if (curTab === 'log') renderLog();
+  if (curTab === 'students') renderStudents();
+  if (curTab === 'pay') renderPay();
+  if (curTab === 'settings') renderSettings();
+}
+async function copyText(t, btn) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {}
+  }
+  if (btn) { const o = btn.textContent; btn.textContent = ok ? '복사됨' : '길게 눌러 복사'; setTimeout(() => { btn.textContent = o; }, 1400); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) { if (e.target.id === 'mb') closeModal(); return; }
+  const a = t.dataset.act, id = t.dataset.id;
+  switch (a) {
+    case 'tap': tapStudent(id); break;
+    case 'chip': S.view = t.dataset.v; saveS(); renderKiosk(); break;
+    case 'lockbtn': admin ? exitAdmin() : askAdmin(); break;
+    case 'tab': showTab(t.dataset.v); break;
+    case 'pin': pinKey(t.dataset.k); break;
+    case 'pinDel': pinBuf = pinBuf.slice(0, -1); drawDots(); break;
+    case 'mClose': closeModal(); break;
+    case 'mOk': { const f = okHandler; okHandler = null; closeModal(); if (f) f(); break; }
+    case 'hideBanner': S.bannerOff = true; saveS(); renderKiosk(); break;
+    case 'goSetup': showTab('settings'); break;
+    case 'logMode': logMode = t.dataset.v; renderLog(); break;
+    case 'logPrev': shiftDay(-1); break;
+    case 'logNext': shiftDay(1); break;
+    case 'monPrev': monCur = shiftMon(monCur, -1); renderLog(); break;
+    case 'monNext': monCur = shiftMon(monCur, 1); renderLog(); break;
+    case 'logAdd': addManual(); break;
+    case 'maSave': saveManual(); break;
+    case 'logDel': { const m = logDay.slice(0, 7); const r = recsM(m).find(x => x.id === id); if (!r) break; ask('기록 삭제', `${esc(r.name)} ${r.type} ${hm(new Date(r.ts))} 기록을 지울까요? 문자는 되돌릴 수 없습니다.`, '삭제', () => { saveRecsM(m, recsM(m).filter(x => x.id !== id)); renderAll(); }, true); break; }
+    case 'resend': { const m = logDay.slice(0, 7); const r = recsM(m).find(x => x.id === id); const s = r && students.find(x => x.id === r.sid); if (!s) break; const d = new Date(r.ts); const body = fill(r.type === '등원' ? S.tplIn : S.tplOut, { 이름: s.name, 시각: hm(d), 구분: r.type }); ask('문자 재발송', `${esc(body)}<br><span class="mut">→ ${esc(s.phones.join(', '))}</span>`, '보내기', () => { updRec(m, id, { sms: 'req' }); sendSms(s.phones.map(p => ({ to: p, body })), `${s.name} ${r.type} 재발송`, ''); }); break; }
+    case 'csv': saveFile(`출결_${logDay.slice(0, 7)}.csv`, csvMonth(logDay.slice(0, 7)), 'text/csv'); break;
+    case 'stuAdd': stuForm(null); break;
+    case 'stuEdit': stuForm(students.find(s => s.id === id)); break;
+    case 'stuSave': stuSave(id || ''); break;
+    case 'stuDel': { const s = students.find(x => x.id === id); ask('학생 삭제', `${esc(s.name)} 학생을 지울까요? 지난 기록은 남습니다. 잠시 쉬는 학생은 ‘재원 중’을 끄는 편이 좋습니다.`, '삭제', () => { students = students.filter(x => x.id !== id); saveStu(); renderAll(); }, true); break; }
+    case 'stuImport': importForm(); break;
+    case 'impSave': importSave(); break;
+    case 'clsEdit': clsForm(Number(t.dataset.i)); break;
+    case 'clsSave': clsSave(Number(t.dataset.i)); break;
+    case 'clsDel': { const i = Number(t.dataset.i); const c = classes[i]; ask('반 삭제', `‘${esc(c.name)}’ 반을 지울까요? 학생들의 반 표시는 비워집니다.`, '삭제', () => { students.forEach(s => { if (s.cls === c.name) s.cls = ''; }); classes.splice(i, 1); saveStu(); saveCls(); renderAll(); }, true); break; }
+    case 'payPrev': payCur = shiftMon(payCur, -1); renderPay(); break;
+    case 'payNext': payCur = shiftMon(payCur, 1); renderPay(); break;
+    case 'payToggle': payToggle(id); break;
+    case 'payRemind': payRemind(); break;
+    case 'testSms': testSms(); break;
+    case 'testGo': { const p = phone($('#tN').value); if (!p) { $('#tErr').textContent = '휴대폰 번호 형식이 아닙니다.'; break; } closeModal(); sendSms([{ to: p, body: `[${S.academy}] 출결 문자 테스트입니다.` }], '테스트 문자', ''); break; }
+    case 'notice': notice(); break;
+    case 'setPin': pinMode = 'new1'; pinPad('새 비밀번호', '관리 모드에 들어갈 4자리'); break;
+    case 'backup': backup(); break;
+    case 'restore': $('#restoreFile').click(); break;
+    case 'wipe': wipe(); break;
+    case 'copy': copyText(t.dataset.copy, t); break;
+    case 'retrySend': { const p = LS.get('pending', null); if (p) { p.at = Date.now(); LS.set('pending', p); wentAway = false; hideOverlay(); setTimeout(() => window.__openURL(p.url), 200); } break; }
+    case 'cancelSend': LS.del('pending'); busy = false; clearTimeout(sendTimer); hideOverlay(); break;
+  }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'stuSearch') renderStudents();
+  if (el.dataset && el.dataset.set && el.type !== 'checkbox') {
+    const k = el.dataset.set; let v = el.value;
+    if (['dup', 'adminTimeout'].includes(k)) v = Math.max(0, Number(v) || 0);
+    S[k] = v; saveS();
+    if (k.indexOf('tpl') === 0) renderSettings(); else if (k === 'academy') renderKiosk();
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.set && el.type === 'checkbox') { S[el.dataset.set] = el.checked; saveS(); renderSettings(); renderKiosk(); if (el.dataset.set === 'wake') keepAwake(); }
+  if (el.id === 'logDate' && el.value) { logDay = el.value; renderLog(); }
+  if (el.id === 'restoreFile' && el.files && el.files[0]) { const fr = new FileReader(); fr.onload = () => restore(String(fr.result)); fr.readAsText(el.files[0]); el.value = ''; }
+});
+document.addEventListener('keydown', e => {
+  if ($('#mb').classList.contains('hide')) return;
+  if (e.key === 'Escape') closeModal();
+  if (/^[0-9]$/.test(e.key) && $('#pinDots')) pinKey(e.key);
+});
+
+/* ---------- 시작 ---------- */
+renderAll();
+keepAwake();
+onReturn(true);
+setInterval(() => { if (curTab === 'kiosk' && !busy && $('#mb').classList.contains('hide')) renderKiosk(); }, 60000);
+if (!PREVIEW && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+window.__cg = { get S() { return S; }, get students() { return students; }, recsM, recsDay, csvMonth, parseImport, shortcutURL };
+}
+</script>
+</body>
+</html>
