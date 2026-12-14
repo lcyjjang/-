@@ -226,7 +226,7 @@ h3{font-size:17px;margin:0 0 8px}
   <p class="note" style="margin-top:0">아이폰에서는 앱이 문자를 직접 보낼 수 없어서, 단축어 앱이 대신 보냅니다. 단축어 앱 → <b>+</b> → 이름을 <span class="k" id="hName">출결문자</span><button class="cpy" data-act="copy" data-copy="출결문자" id="hNameCopy">복사</button> 로 정하고 아래 동작을 순서대로 추가하세요.</p>
   <div class="note mac"><b>Mac이 있으면 1분이면 됩니다.</b> Mac의 터미널에 아래 한 줄을 붙여넣고 Enter → 열리는 창에서 ‘단축어 추가’. iCloud로 이 아이폰에도 생깁니다.<code id="macCmd"></code><button class="cpy" data-act="copy" id="macCopy" style="margin-left:0">한 줄 복사</button></div>
   <ol class="steps" id="helperSteps"></ol>
-  <p class="note">새로 넣은 동작은 맨 아래에 붙습니다. 4~7번은 길게 눌러 ‘반복 종료’ 위로 끌어 올리세요. 보낸 뒤 이 앱으로 돌아오는 것은 앱이 따로 처리하므로 만들 필요가 없습니다.</p>
+  <p class="note">흐린 글자는 아직 빈칸입니다. 눌러서 알맞은 값을 고르세요(같은 이름이 여럿이면 ‘변수 선택’ 후 해당 동작 아래 이름을 누름). 새로 넣은 동작은 맨 아래에 붙습니다. 4~7번은 길게 눌러 ‘반복 종료’ 위로 끌어 올리세요. 보낸 뒤 이 앱으로 돌아오는 것은 앱이 따로 처리하므로 만들 필요가 없습니다.</p>
   <div class="fld" style="margin-top:12px"><label for="sShort">이 앱이 부를 단축어 이름</label><input id="sShort" data-set="shortcut" maxlength="30"></div>
   <div class="tog"><span>테스트 문자가 잘 갔다<small>문자창 없이 보내지고 앱으로 돌아왔으면 켜 주세요</small></span><input type="checkbox" class="sw" data-set="helperOk" aria-label="단축어 확인"></div>
  </div>
@@ -310,7 +310,7 @@ h3{font-size:17px;margin:0 0 8px}
 <script>
 {
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 /* ---------- 저장 ---------- */
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('cg.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -741,13 +741,13 @@ function setupItems() {
   ];
 }
 const HELPER = [
-  ['입력에서 사전 가져오기', '입력: <span class="v">단축어 입력</span>'],
+  ['사전 가져오기', '입력: <span class="v">단축어 입력</span> — ‘단축어 입력에서 사전 가져오기’로 보이면 맞습니다'],
   ['사전 값 가져오기', '키 <span class="k">msgs</span><button class="cpy" data-act="copy" data-copy="msgs">복사</button>, 사전: 바로 위 <span class="v">사전</span>'],
   ['각각 반복', '목록: 바로 위 <span class="v">사전 값</span> — ‘반복 종료’가 함께 생깁니다. 아래 4개는 둘 사이에 넣습니다.'],
   ['사전 값 가져오기', '키 <span class="k">to</span><button class="cpy" data-act="copy" data-copy="to">복사</button>, 사전: <span class="v">반복 항목</span>', 1],
   ['변수 설정', '변수 이름 <span class="k">번호</span><button class="cpy" data-act="copy" data-copy="번호">복사</button>', 1],
   ['사전 값 가져오기', '키 <span class="k">body</span><button class="cpy" data-act="copy" data-copy="body">복사</button>, 사전: <span class="v">반복 항목</span>', 1],
-  ['메시지 보내기', '메시지: 바로 위 <span class="v">사전 값</span>, 수신자: <span class="v">번호</span>, 펼쳐서 <b>실행 시 보기 끔</b> ← 가장 중요', 1]
+  ['메시지 보내기', '메시지: 바로 위 <span class="v">사전 값</span>, 수신자: <span class="v">번호</span>, 끝의 ⌄를 눌러 <b>구성 시트 보기 끔</b>(예전 이름: 실행 시 보기) ← 가장 중요', 1]
 ];
 function renderSettings() {
   document.querySelectorAll('[data-set]').forEach(el => { const k = el.dataset.set; if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = S[k] == null ? '' : S[k]; });
